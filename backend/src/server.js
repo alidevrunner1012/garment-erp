@@ -1,0 +1,89 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const morgan = require('morgan');
+const rateLimit = require('express-rate-limit');
+const connectDB = require('./config/db');
+const { errorHandler, notFound } = require('./middleware/errorHandler');
+
+const app = express();
+
+// Connect DB
+connectDB();
+
+// Security
+app.use(helmet());
+app.use(cors({
+  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  credentials: true,
+}));
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 500,
+  message: { success: false, message: 'Too many requests, please try again later.' },
+});
+app.use('/api/', limiter);
+
+// Auth route gets stricter rate limit
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { success: false, message: 'Too many login attempts.' },
+});
+app.use('/api/auth/login', authLimiter);
+
+// Body parsing
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+// Logging
+if (process.env.NODE_ENV !== 'test') {
+  app.use(morgan(process.env.NODE_ENV === 'development' ? 'dev' : 'combined'));
+}
+
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({
+    success: true,
+    message: 'Garment ERP API is running',
+    version: '1.0.0',
+    timestamp: new Date().toISOString(),
+  });
+});
+
+// Routes
+app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/products', require('./routes/productRoutes'));
+app.use('/api/variants', require('./routes/variantRoutes'));
+app.use('/api/customers', require('./routes/customerRoutes'));
+app.use('/api/orders', require('./routes/orderRoutes'));
+app.use('/api/pick', require('./routes/pickRoutes'));
+app.use('/api/shortages', require('./routes/shortageRoutes'));
+app.use('/api/reports', require('./routes/reportRoutes'));
+app.use('/api/racks', require('./routes/rackRoutes'));
+
+// Error handling
+app.use(notFound);
+app.use(errorHandler);
+
+const PORT = process.env.PORT || 5000;
+const server = app.listen(PORT, () => {
+  console.log(`\n🚀 Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+  console.log(`📦 Garment ERP API: http://localhost:${PORT}/api/health\n`);
+});
+
+// Graceful shutdown
+process.on('unhandledRejection', (err) => {
+  console.error('Unhandled Promise Rejection:', err.message);
+  server.close(() => process.exit(1));
+});
+
+process.on('SIGTERM', () => {
+  console.info('SIGTERM received. Shutting down gracefully');
+  server.close(() => process.exit(0));
+});
+
+module.exports = app;

@@ -1,0 +1,108 @@
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import {
+  LayoutDashboard, Package, Layers, BarChart3, AlertTriangle, Users,
+  MapPin, ShoppingCart, History, ListTodo, ClipboardList, FileText, LogOut, Warehouse,
+} from 'lucide-react';
+
+const NAV = {
+  admin: [
+    { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/admin/products', label: 'Products', icon: Package },
+    { to: '/admin/variants', label: 'Variants / SKU', icon: Layers },
+    { to: '/admin/stock', label: 'Stock View', icon: BarChart3 },
+    { to: '/admin/shortages', label: 'Shortages', icon: AlertTriangle },
+    { to: '/admin/racks', label: 'Rack Master', icon: MapPin },
+    { to: '/admin/users', label: 'Users', icon: Users },
+  ],
+  manager: [
+    { to: '/manager', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/manager/orders', label: 'Orders', icon: ClipboardList },
+    { to: '/manager/stock', label: 'Stock View', icon: BarChart3 },
+    { to: '/manager/shortages', label: 'Shortages', icon: AlertTriangle },
+    { to: '/manager/reports', label: 'Reports', icon: FileText },
+  ],
+  salesman: [
+    { to: '/salesman', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/salesman/new-order', label: 'New Order', icon: ShoppingCart },
+    { to: '/salesman/orders', label: 'My Orders', icon: History },
+  ],
+  picker: [
+    { to: '/picker', label: 'Order Queue', icon: ListTodo, end: true },
+  ],
+};
+
+const ROLE_LABEL = { admin: 'Admin', manager: 'Manager', salesman: 'Salesman', picker: 'Picker' };
+
+export default function Sidebar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const links = NAV[user?.role] || [];
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  return (
+    <aside className="w-60 min-h-screen bg-card border-r border-border flex flex-col">
+      {/* Logo */}
+      <div className="px-5 py-5 border-b border-border">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 bg-accent rounded-lg flex items-center justify-center">
+            <Warehouse size={16} className="text-black" />
+          </div>
+          <div>
+            <div className="text-sm font-bold text-text-primary tracking-tight">Thread ERP</div>
+            <div className="text-[10px] text-text-muted uppercase tracking-widest">Warehouse System</div>
+          </div>
+        </div>
+      </div>
+
+      {/* User info */}
+      <div className="px-4 py-3 border-b border-border">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full bg-elevated border border-border flex items-center justify-center text-xs font-bold text-accent">
+            {user?.name?.charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-text-primary truncate">{user?.name}</div>
+            <div className="text-[10px] text-text-secondary">{ROLE_LABEL[user?.role]}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
+        {links.map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+              `flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-100 ${
+                isActive
+                  ? 'bg-accent/10 text-accent border border-accent/20'
+                  : 'text-text-secondary hover:text-text-primary hover:bg-elevated'
+              }`
+            }
+          >
+            <Icon size={16} className="flex-shrink-0" />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* Logout */}
+      <div className="px-3 py-3 border-t border-border">
+        <button
+          onClick={handleLogout}
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-text-secondary hover:text-error hover:bg-error/5 transition-all"
+        >
+          <LogOut size={16} />
+          Sign Out
+        </button>
+      </div>
+    </aside>
+  );
+}
