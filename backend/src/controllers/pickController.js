@@ -7,7 +7,7 @@ const { submitPick } = require('../services/orderService');
 const submitPickHandler = async (req, res, next) => {
   try {
     const { orderId } = req.params;
-    const { picks } = req.body;
+    const { picks, shortageReason } = req.body;
 
     if (!picks || picks.length === 0) {
       return res.status(400).json({ success: false, message: 'No picks provided' });
@@ -24,6 +24,7 @@ const submitPickHandler = async (req, res, next) => {
       orderId,
       pickerId: req.user._id,
       picks,
+      shortageReason: String(shortageReason || '').trim() || undefined,
     });
 
     res.json({ success: true, ...result });

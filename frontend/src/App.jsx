@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Layout from './components/common/Layout';
 import Login from './pages/Login';
+import Landing from './pages/Landing';
 import Spinner from './components/common/Spinner';
 
 // Admin pages
@@ -49,7 +50,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route path="/" element={<RoleRedirect />} />
+      <Route path="/" element={<Landing />} />
 
       {/* Admin */}
       <Route path="/admin" element={<ProtectedRoute roles={['admin']}><Layout /></ProtectedRoute>}>

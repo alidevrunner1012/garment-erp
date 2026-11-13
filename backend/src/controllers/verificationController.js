@@ -7,7 +7,7 @@ const verifyOrderHandler = async (req, res, next) => {
       const result = await processVerificationScan({
         orderId: req.params.orderId,
         barcode: req.body.barcode,
-        scans: req.body.scans,
+        adminId: req.user._id,
       });
       return res.json({ success: true, ...result });
     }

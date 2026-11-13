@@ -41,7 +41,7 @@ const assignOrder = async ({ orderId, pickerId, actorId }) => {
   finally { session.endSession(); }
 };
 
-const submitPick = async ({ orderId, pickerId, picks }) => {
+const submitPick = async ({ orderId, pickerId, picks, shortageReason }) => {
   const session = await mongoose.startSession(); session.startTransaction();
   try {
     const order = await Order.findById(orderId).session(session);
@@ -58,7 +58,18 @@ const submitPick = async ({ orderId, pickerId, picks }) => {
       pickLogs.push({ order_id: orderId, order_item_id: orderItemId, variant_id: variantId, picked_qty: finalPicked, picker_id: pickerId, timestamp: new Date() });
       const itemStatus = finalPicked >= orderItem.ordered_qty ? 'picked' : 'short';
       await OrderItem.findByIdAndUpdate(orderItemId, { picked_qty: finalPicked, status: itemStatus }, { session });
-      if (finalPicked < orderItem.ordered_qty) shortages.push({ order_id: orderId, order_item_id: orderItemId, variant_id: variantId, ordered_qty: orderItem.ordered_qty, picked_qty: finalPicked, shortage_qty: orderItem.ordered_qty - finalPicked });
+      if (finalPicked < orderItem.ordered_qty) shortages.push({
+        order_id: orderId,
+        order_item_id: orderItemId,
+        variant_id: variantId,
+        ordered_qty: orderItem.ordered_qty,
+        picked_qty: finalPicked,
+        shortage_qty: orderItem.ordered_qty - finalPicked,
+        reason: shortageReason,
+      });
+    }
+    if (shortages.length && !String(shortageReason || '').trim()) {
+      throw new Error('A shortage reason is required when the order is partially picked');
     }
     if (pickLogs.length) await PickLog.insertMany(pickLogs, { session });
     if (shortages.length) await Shortage.insertMany(shortages, { session });
@@ -81,20 +92,26 @@ const getVerificationItems = async (orderId) => {
   return items;
 };
 
-const processVerificationScan = async ({ orderId, barcode, scans = [] }) => {
-  const order = await Order.findById(orderId);
+const processVerificationScan = async ({ orderId, barcode, adminId }) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+  const order = await Order.findById(orderId).session(session);
   if (!order) throw new Error('Order not found');
   if (!['verification', 'partial'].includes(order.status)) {
     throw new Error(`Order is not ready for gate verification (status: ${order.status})`);
   }
   const normalized = String(barcode || '').trim();
-  const variant = await Variant.findOne({ barcode: normalized });
+  const variant = await Variant.findOne({ barcode: normalized }).session(session);
   if (!variant) {
     const error = new Error('Barcode not found in this order.');
     error.statusCode = 404;
     throw error;
   }
-  const items = await getVerificationItems(orderId);
+  const items = await OrderItem.find({ order_id: orderId }).populate({
+    path: 'variant_id',
+    select: 'barcode',
+  }).session(session);
   const item = items.find((entry) => String(entry.variant_id?._id) === String(variant._id));
   if (!item) {
     const error = new Error('Barcode not found in this order.');
@@ -102,21 +119,30 @@ const processVerificationScan = async ({ orderId, barcode, scans = [] }) => {
     throw error;
   }
   const required = item.picked_qty || 0;
-  const alreadyScanned = Array.isArray(scans)
-    ? scans.filter((scan) => String(scan?.barcode || '').trim() === normalized).length
-    : 0;
+  const alreadyScanned = (order.verification_scans || [])
+    .filter((scan) => scan.barcode === normalized).length;
   if (alreadyScanned >= required) {
     const error = new Error('Scan limit reached for this SKU.');
     error.statusCode = 400;
     throw error;
   }
+  order.verification_scans.push({ barcode: normalized, scanned_by: adminId, scanned_at: new Date() });
+  await order.save({ session });
+  await session.commitTransaction();
   return {
     barcode: normalized,
     variant_id: variant._id,
     scanned_qty: alreadyScanned + 1,
     required_qty: required,
     remaining_qty: required - alreadyScanned - 1,
+    scans: order.verification_scans.map((scan) => ({ barcode: scan.barcode })),
   };
+  } catch (err) {
+    await session.abortTransaction();
+    throw err;
+  } finally {
+    session.endSession();
+  }
 };
 
 const verifyOrder = async ({ orderId, adminId, scans }) => {
@@ -126,8 +152,9 @@ const verifyOrder = async ({ orderId, adminId, scans }) => {
     if (!order) throw new Error('Order not found');
     if (!['verification', 'partial'].includes(order.status)) throw new Error(`Order is not ready for gate verification (status: ${order.status})`);
     const items = await OrderItem.find({ order_id: orderId }).session(session);
+    const persistedScans = (order.verification_scans || []).map((scan) => ({ barcode: scan.barcode }));
     const scanMap = new Map();
-    for (const s of scans || []) {
+    for (const s of persistedScans.length ? persistedScans : (scans || [])) {
       if (!s.barcode) continue;
       const variant = await Variant.findOne({ barcode: String(s.barcode).trim() }).session(session);
       if (!variant) throw new Error(`Barcode not found: ${s.barcode}`);
@@ -173,10 +200,10 @@ const verifyOrder = async ({ orderId, adminId, scans }) => {
       }
       await OrderItem.findByIdAndUpdate(item._id, { status: 'picked' }, { session });
     }
-    await Order.findByIdAndUpdate(orderId, { status: 'verified' }, { session });
-    await addEvent({ orderId, event: 'Verified by Admin', status: 'verified', actorId: adminId, details: { scanned_pieces: scans.length } , session });
-    await addEvent({ orderId, event: 'Stock Deducted', status: 'verified', actorId: adminId, details: { items: items.length }, session });
-    await session.commitTransaction(); return { verified: true, status: 'verified', scanned: scans.length };
+    await Order.findByIdAndUpdate(orderId, { status: 'completed' }, { session });
+    await addEvent({ orderId, event: 'Verified by Admin', status: 'completed', actorId: adminId, details: { scanned_pieces: persistedScans.length || scans.length }, session });
+    await addEvent({ orderId, event: 'Stock Deducted', status: 'completed', actorId: adminId, details: { items: items.length }, session });
+    await session.commitTransaction(); return { verified: true, status: 'completed', scanned: persistedScans.length || scans.length };
   } catch (err) { await session.abortTransaction(); throw err; }
   finally { session.endSession(); }
 };

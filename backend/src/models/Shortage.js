@@ -7,6 +7,7 @@ const shortageSchema = new mongoose.Schema({
   ordered_qty: { type: Number, required: true },
   picked_qty: { type: Number, required: true },
   shortage_qty: { type: Number, required: true },
+  reason: { type: String, trim: true, maxlength: 500 },
   resolved: { type: Boolean, default: false },
   resolved_at: { type: Date },
   created_at: { type: Date, default: Date.now },

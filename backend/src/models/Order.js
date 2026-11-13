@@ -9,6 +9,11 @@ const orderSchema = new mongoose.Schema({
   total_qty: { type: Number, default: 0 },
   notes: { type: String, trim: true },
   assigned_picker: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  verification_scans: [{
+    barcode: { type: String, trim: true },
+    scanned_by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    scanned_at: { type: Date, default: Date.now },
+  }],
 }, { timestamps: true });
 
 orderSchema.pre('save', async function (next) {
