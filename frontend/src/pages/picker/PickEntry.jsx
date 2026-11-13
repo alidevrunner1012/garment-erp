@@ -111,14 +111,16 @@ export default function PickEntry() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState(null);
+  const [shortageReason, setShortageReason] = useState('');
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     ordersAPI.getOne(orderId).then(({ data }) => {
       setOrder(data.order);
-      // Initialize _picked = ordered_qty for each item
+      // Existing picked quantities are preserved; unpicked items start at zero.
       const enriched = data.items.map(item => ({
         ...item,
-        _picked: item.status === 'picked' ? item.picked_qty : item.ordered_qty,
+        _picked: item.picked_qty || 0,
       }));
       setItems(enriched);
     }).catch(e => { toast.error(e.message); navigate('/picker'); })
@@ -133,15 +135,17 @@ export default function PickEntry() {
   const totalPicked = items.reduce((s, i) => s + (i._picked ?? i.ordered_qty), 0);
   const hasShortage = items.some(i => (i._picked ?? i.ordered_qty) < i.ordered_qty);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (automatic = false) => {
+    if (submittingRef.current) return;
     const pendingItems = items.filter(i => i.status !== 'picked');
     if (pendingItems.length === 0) return toast.error('All items already picked');
 
     if (hasShortage) {
-      const shortCount = items.filter(i => (i._picked ?? i.ordered_qty) < i.ordered_qty).length;
-      if (!window.confirm(`${shortCount} item(s) have shortage. Confirm submission?`)) return;
+      if (!shortageReason.trim()) return toast.error('Enter a reason before closing a partial order.');
+      if (!automatic && !window.confirm('Close this order with the recorded shortage?')) return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const picks = pendingItems.map(item => ({
@@ -150,13 +154,19 @@ export default function PickEntry() {
         pickedQty: item._picked ?? item.ordered_qty,
       }));
 
-      const { data } = await pickAPI.submit(orderId, picks);
+      const { data } = await pickAPI.submit(orderId, picks, shortageReason);
       setResult(data);
       setSubmitted(true);
       toast.success(`Pick submitted! Order is ${data.orderStatus}`);
     } catch (e) { toast.error(e.message); }
-    finally { setSubmitting(false); }
+    finally { submittingRef.current = false; setSubmitting(false); }
   };
+
+  useEffect(() => {
+    if (!loading && !submitted && !hasShortage && items.length > 0 && items.every(i => (i._picked ?? i.ordered_qty) >= i.ordered_qty)) {
+      handleSubmit(true);
+    }
+  }, [loading, submitted, items, hasShortage]);
 
   if (loading) {
     return <div className="flex justify-center py-20"><Spinner size="lg" /></div>;
@@ -200,6 +210,14 @@ export default function PickEntry() {
             <AlertTriangle size={11} />
             {items.filter(i => (i._picked ?? i.ordered_qty) < i.ordered_qty).length} item(s) have shortage
           </div>
+        )}
+        {hasShortage && !submitted && (
+          <input
+            className="input-field mt-3"
+            placeholder="Shortage reason (required to close)"
+            value={shortageReason}
+            onChange={(e) => setShortageReason(e.target.value)}
+          />
         )}
       </div>
 

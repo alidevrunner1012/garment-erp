@@ -49,15 +49,19 @@ export default function GateVerification() {
     } catch (e) { toast.error(e.message); }
   };
 
-  const countFor = (bc) => scans.filter((scan) => scan.barcode === bc).length;
+  const countFor = (bc, source = scans) => source.filter((scan) => scan.barcode === bc).length;
 
   const processScan = async (code) => {
     try {
       const { data } = await verificationAPI.scan(selected, code, scansRef.current);
       const nextScan = { barcode: data.barcode };
-      scansRef.current = [...scansRef.current, nextScan];
+      scansRef.current = data.scans || [...scansRef.current, nextScan];
       setScans(scansRef.current);
       setSelectedBarcode(data.barcode);
+      const complete = items.length > 0 && items.every((item) => (
+        countFor(item.variant_id?.barcode, scansRef.current) >= (item.picked_qty || 0)
+      ));
+      if (complete) await verify(scansRef.current);
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -102,10 +106,11 @@ export default function GateVerification() {
     focusScanner();
   };
 
-  const verify = async () => {
+  const verify = async (scanList = scans) => {
+    if (busy) return;
     setBusy(true);
     try {
-      const { data } = await verificationAPI.verify(selected, scans);
+      const { data } = await verificationAPI.verify(selected, scanList);
       if (!data.verified) {
         data.mismatches?.forEach((mismatch) => toast.error(
           `Mismatch — Required: ${mismatch.expected}, Scanned: ${mismatch.scanned}, Remaining: ${mismatch.expected - mismatch.scanned}`,
@@ -155,7 +160,7 @@ export default function GateVerification() {
         </div>
       )}
 
-      <Modal open={!!selected} onClose={() => setSelected(null)} title={order ? `Gate Check — ${order.order_number}` : 'Gate Check'} size="xl">
+      <Modal open={!!selected} onClose={() => !busy && setSelected(null)} title={order ? `Gate Check — ${order.order_number}` : 'Gate Check'} size="xl">
         {order && (
           <div className="space-y-4">
             <div className="p-3 rounded-xl bg-elevated border border-border flex justify-between">
@@ -211,7 +216,7 @@ export default function GateVerification() {
                 </tbody>
               </table>
             </div>
-            <button onClick={verify} disabled={busy || !items.length || items.some((item) => countFor(item.variant_id?.barcode) !== (item.picked_qty || 0))} className="btn-primary w-full justify-center py-3"><ClipboardCheck size={15} />{busy ? 'Verifying...' : 'Verify Order & Deduct Stock'}</button>
+            <p className="text-center text-xs text-text-muted">Verification completes automatically after the final valid scan.</p>
           </div>
         )}
       </Modal>

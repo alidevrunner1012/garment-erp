@@ -87,7 +87,7 @@ export const stockInAPI = {
 };
 
 export const pickAPI = {
-  submit: (orderId, picks) => api.post(`/pick/${orderId}`, { picks }),
+  submit: (orderId, picks, shortageReason) => api.post(`/pick/${orderId}`, { picks, shortageReason }),
   history: (p) => api.get('/pick/history', { params: p }),
   orderLogs: (orderId) => api.get(`/pick/order/${orderId}/logs`),
   performance: (p) => api.get('/pick/performance', { params: p }),
