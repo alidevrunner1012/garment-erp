@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { reportsAPI, pickAPI, shortagesAPI, variantsAPI } from '../../services/api';
+import { reportsAPI, pickAPI, shortagesAPI, variantsAPI, ordersAPI } from '../../services/api';
 import StatCard from '../../components/common/StatCard';
 import { StatusBadge, RoleBadge } from '../../components/common/Badge';
 import {
@@ -17,6 +17,7 @@ export default function ManagerDashboard() {
   const [salesPerf, setSalesPerf] = useState([]);
   const [lowStock, setLowStock] = useState([]);
   const [shortageStats, setShortageStats] = useState(null);
+  const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -26,13 +27,15 @@ export default function ManagerDashboard() {
       reportsAPI.salesmanPerf(),
       variantsAPI.getAll({ low_stock: 'true' }),
       shortagesAPI.getStats(),
-    ]).then(([dashRes, pickRes, salesRes, lowRes, shortRes]) => {
+      ordersAPI.getAll({ limit: 8 }),
+    ]).then(([dashRes, pickRes, salesRes, lowRes, shortRes, ordRes]) => {
       setStats(dashRes.data.stats);
       setWeekly(dashRes.data.weeklyOrders || []);
       setPickerPerf(pickRes.data.performance || []);
       setSalesPerf(salesRes.data.performance || []);
       setLowStock((lowRes.data.variants || []).slice(0, 8));
       setShortageStats(shortRes.data.stats);
+      setOrders(ordRes.data.orders || []);
     }).catch(console.error)
       .finally(() => setLoading(false));
   }, []);
@@ -64,6 +67,11 @@ export default function ManagerDashboard() {
       <div className="grid grid-cols-2 gap-4">
         <StatCard label="Low Stock SKUs" value={stats?.lowStockCount} icon={AlertTriangle} sub="Below threshold" accent={stats?.lowStockCount > 0} />
         <StatCard label="Unresolved Shortages" value={shortageStats?.unresolved} icon={AlertTriangle} sub={`${fmt.number(shortageStats?.total_qty)} units short`} accent={shortageStats?.unresolved > 0} />
+      </div>
+
+      <div className="card">
+        <h2 className="section-title mb-4">Order Lifecycle</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">{orders.map(o=><div key={o._id} className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-elevated border border-border"><div><span className="mono text-accent text-xs font-bold">{o.order_number}</span><span className="text-xs text-text-secondary ml-2">{o.customer_id?.name}</span></div><StatusBadge status={o.status}/></div>)}</div>
       </div>
 
       {/* Weekly chart + Picker performance side by side */}

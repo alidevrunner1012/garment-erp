@@ -6,6 +6,8 @@ import { StockBadge } from '../../components/common/Badge';
 import { Filter, AlertTriangle } from 'lucide-react';
 import { availableStock, debounce } from '../../utils/helpers';
 import toast from 'react-hot-toast';
+import Modal from '../../components/common/Modal';
+import { Image as ImageIcon } from 'lucide-react';
 
 export default function StockView() {
   const [variants, setVariants] = useState([]);
@@ -14,6 +16,7 @@ export default function StockView() {
   const [loading, setLoading] = useState(true);
   const [color, setColor] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [imagePreview, setImagePreview] = useState(null);
   const LIMIT = 50;
 
   const load = useCallback(async () => {
@@ -32,6 +35,7 @@ export default function StockView() {
   useEffect(() => { load(); }, [load]);
 
   const cols = [
+    { key: 'product_id', header: 'Photo', render: (p) => p?.image ? <button onClick={() => setImagePreview(p.image)} className="block"><img src={p.image} alt={p.style_code || 'SKU'} className="w-11 h-11 rounded-lg object-cover border border-border hover:scale-105 transition-transform" /></button> : <div className="w-11 h-11 rounded-lg bg-elevated border border-border flex items-center justify-center"><ImageIcon size={14}/></div> },
     {
       key: 'product_id', header: 'Style Code',
       render: (p) => <span className="mono text-accent text-xs">{p?.style_code}</span>,

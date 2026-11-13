@@ -41,6 +41,7 @@ export const productsAPI = {
   getMeta: () => api.get('/products/meta'),
   create: (d) => api.post('/products', d),
   update: (id, d) => api.patch(`/products/${id}`, d),
+  bulkCreate: (products) => api.post('/products/bulk', { products }),
 };
 
 // ── Variants ──────────────────────────────────────────
@@ -70,9 +71,21 @@ export const ordersAPI = {
   place: (d) => api.post('/orders', d),
   cancel: (id) => api.patch(`/orders/${id}/cancel`),
   assignPicker: (id, picker_id) => api.patch(`/orders/${id}/assign-picker`, { picker_id }),
+  getVerificationQueue: () => api.get('/orders/verification-queue'),
 };
 
 // ── Pick ──────────────────────────────────────────────
+export const verificationAPI = {
+  scan: (orderId, barcode, scans) => api.post(`/verification/${orderId}`, { barcode, scans }),
+  verify: (orderId, scans) => api.post(`/verification/${orderId}`, { scans }),
+};
+
+export const stockInAPI = {
+  scan: (barcode) => api.post('/stock-in/scan', { barcode }),
+  confirm: (items, batchId, reference) => api.post('/stock-in/confirm', { items, batchId, reference }),
+  history: (params) => api.get('/stock-in/history', { params }),
+};
+
 export const pickAPI = {
   submit: (orderId, picks) => api.post(`/pick/${orderId}`, { picks }),
   history: (p) => api.get('/pick/history', { params: p }),

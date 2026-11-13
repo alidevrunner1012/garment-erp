@@ -61,6 +61,8 @@ app.use('/api/variants', require('./routes/variantRoutes'));
 app.use('/api/customers', require('./routes/customerRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
 app.use('/api/pick', require('./routes/pickRoutes'));
+app.use('/api/verification', require('./routes/verificationRoutes'));
+app.use('/api/stock-in', require('./routes/stockInRoutes'));
 app.use('/api/shortages', require('./routes/shortageRoutes'));
 app.use('/api/reports', require('./routes/reportRoutes'));
 app.use('/api/racks', require('./routes/rackRoutes'));

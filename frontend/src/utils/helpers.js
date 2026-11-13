@@ -13,6 +13,8 @@ export const STATUS_COLORS = {
   picking:   { bg: 'bg-info/10',     text: 'text-info',     border: 'border-info/20'     },
   partial:   { bg: 'bg-accent/10',   text: 'text-accent',   border: 'border-accent/20'   },
   completed: { bg: 'bg-success/10',  text: 'text-success',  border: 'border-success/20'  },
+  verification: { bg: 'bg-warning/10', text: 'text-warning', border: 'border-warning/20' },
+  verified: { bg: 'bg-success/10', text: 'text-success', border: 'border-success/20' },
   cancelled: { bg: 'bg-error/10',    text: 'text-error',    border: 'border-error/20'    },
   short:     { bg: 'bg-error/10',    text: 'text-error',    border: 'border-error/20'    },
   picked:    { bg: 'bg-success/10',  text: 'text-success',  border: 'border-success/20'  },

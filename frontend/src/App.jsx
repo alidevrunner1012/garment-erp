@@ -12,6 +12,8 @@ import StockView from './pages/admin/StockView';
 import ShortageDashboard from './pages/admin/ShortageDashboard';
 import UserManagement from './pages/admin/UserManagement';
 import RackManagement from './pages/admin/RackManagement';
+import GateVerification from './pages/admin/GateVerification';
+import StockIn from './pages/admin/StockIn';
 
 // Salesman pages
 import SalesmanDashboard from './pages/salesman/Dashboard';
@@ -55,6 +57,8 @@ export default function App() {
         <Route path="products" element={<ProductMaster />} />
         <Route path="variants" element={<VariantManagement />} />
         <Route path="stock" element={<StockView />} />
+        <Route path="stock-in" element={<StockIn />} />
+        <Route path="gate-verification" element={<GateVerification />} />
         <Route path="shortages" element={<ShortageDashboard />} />
         <Route path="users" element={<UserManagement />} />
         <Route path="racks" element={<RackManagement />} />

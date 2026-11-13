@@ -6,10 +6,11 @@ const productSchema = new mongoose.Schema({
   category: { type: String, required: true, trim: true },
   brand: { type: String, required: true, trim: true },
   mrp: { type: Number, required: true, min: 0 },
+  size: { type: String, trim: true, default: '' },
+  image: { type: String, default: '' },
   active: { type: Boolean, default: true },
   created_by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });
 
-productSchema.index({ style_code: 1 });
 productSchema.index({ style_name: 'text', brand: 'text', category: 'text' });
 module.exports = mongoose.model('Product', productSchema);

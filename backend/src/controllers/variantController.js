@@ -13,7 +13,7 @@ const getVariants = async (req, res, next) => {
     if (color) query.color = { $regex: color, $options: 'i' };
     if (size) query.size = size;
     const total = await Variant.countDocuments(query);
-    const variants = await Variant.find(query).populate('product_id', 'style_code style_name brand mrp').populate('rack_id', 'rack_code location_desc').sort({ createdAt: -1 }).skip((page - 1) * limit).limit(Number(limit));
+    const variants = await Variant.find(query).populate('product_id', 'style_code style_name brand mrp image size').populate('rack_id', 'rack_code location_desc').sort({ createdAt: -1 }).skip((page - 1) * limit).limit(Number(limit));
     res.json({ success: true, total, variants });
   } catch (err) { next(err); }
 };
@@ -48,7 +48,7 @@ const adjustStockAdmin = async (req, res, next) => {
 
 const getByBarcode = async (req, res, next) => {
   try {
-    const variant = await Variant.findOne({ barcode: req.params.barcode }).populate('product_id', 'style_code style_name brand mrp category').populate('rack_id', 'rack_code location_desc');
+    const variant = await Variant.findOne({ barcode: req.params.barcode }).populate('product_id', 'style_code style_name brand mrp category image size').populate('rack_id', 'rack_code location_desc');
     if (!variant) return res.status(404).json({ success: false, message: 'Barcode not found' });
     res.json({ success: true, variant });
   } catch (err) { next(err); }

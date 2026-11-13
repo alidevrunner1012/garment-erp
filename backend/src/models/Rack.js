@@ -7,5 +7,4 @@ const rackSchema = new mongoose.Schema({
   active: { type: Boolean, default: true },
 }, { timestamps: true });
 
-rackSchema.index({ rack_code: 1 });
 module.exports = mongoose.model('Rack', rackSchema);

@@ -1,5 +1,6 @@
 const Product = require('../models/Product');
 const Variant = require('../models/Variant');
+const Rack = require('../models/Rack');
 
 const getProducts = async (req, res, next) => {
   try {
@@ -28,6 +29,37 @@ const createProduct = async (req, res, next) => {
   try {
     const product = await Product.create({ ...req.body, created_by: req.user._id });
     res.status(201).json({ success: true, product });
+  } catch (err) { next(err); }
+};
+
+const bulkCreateProducts = async (req, res, next) => {
+  try {
+    const rows = Array.isArray(req.body?.products) ? req.body.products : [];
+    if (!rows.length) return res.status(400).json({ success: false, message: 'No products supplied' });
+    const created = [];
+    const skipped = [];
+    for (const row of rows) {
+      const styleCode = String(row.style_code || '').trim().toUpperCase();
+      if (!styleCode || !row.style_name || !row.category || !row.brand || row.mrp === undefined || row.mrp === '') {
+        skipped.push({ style_code: styleCode, reason: 'Missing required product fields' });
+        continue;
+      }
+      const exists = await Product.findOne({ style_code: styleCode });
+      if (exists) { skipped.push({ style_code: styleCode, reason: 'Style code already exists' }); continue; }
+      const product = await Product.create({
+        style_code: styleCode, style_name: String(row.style_name).trim(), category: String(row.category).trim(),
+        brand: String(row.brand).trim(), mrp: Number(row.mrp), size: String(row.size || '').trim(),
+        image: String(row.image || '').trim(), created_by: req.user._id,
+      });
+      // If SKU columns are supplied, create its first variant too.
+      if (row.color && row.barcode) {
+        let rackId = null;
+        if (row.rack_code) { const rack = await Rack.findOne({ rack_code: String(row.rack_code).trim().toUpperCase(), active: true }); rackId = rack?._id || null; }
+        await Variant.create({ product_id: product._id, color: String(row.color).trim(), size: String(row.size || '').trim(), barcode: String(row.barcode).trim(), stock: Number(row.stock || 0), low_stock_threshold: Number(row.low_stock_threshold || 10), rack_id: rackId });
+      }
+      created.push(product);
+    }
+    res.status(201).json({ success: true, created: created.length, skipped: skipped.length, products: created, skipped });
   } catch (err) { next(err); }
 };
 
@@ -61,4 +93,4 @@ const getCategories = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { getProducts, getProduct, createProduct, updateProduct, searchProducts, getCategories };
+module.exports = { getProducts, getProduct, createProduct, bulkCreateProducts, updateProduct, searchProducts, getCategories };

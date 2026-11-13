@@ -9,11 +9,12 @@ import { Search, ChevronDown, Eye, XCircle, RefreshCw } from 'lucide-react';
 import { fmt, debounce } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 
-const STATUS_OPTIONS = ['', 'pending', 'picking', 'partial', 'completed', 'cancelled'];
+const STATUS_OPTIONS = ['', 'pending', 'picking', 'picked', 'verification', 'partial', 'verified', 'completed', 'cancelled'];
 
 function OrderDetailModal({ orderId, open, onClose }) {
   const [order, setOrder] = useState(null);
   const [items, setItems] = useState([]);
+  const [timeline, setTimeline] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -22,6 +23,7 @@ function OrderDetailModal({ orderId, open, onClose }) {
     ordersAPI.getOne(orderId).then(({ data }) => {
       setOrder(data.order);
       setItems(data.items);
+      setTimeline(data.timeline || []);
     }).catch(e => toast.error(e.message))
       .finally(() => setLoading(false));
   }, [orderId, open]);
@@ -94,6 +96,11 @@ function OrderDetailModal({ orderId, open, onClose }) {
                   );
                 })}
               </div>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-semibold text-text-secondary uppercase tracking-wider mb-3">Order Life</h3>
+              <div className="space-y-2">{timeline.map(ev=><div key={ev._id} className="flex items-center gap-3 text-xs"><div className="w-2 h-2 rounded-full bg-accent"/><div className="flex-1"><span className="font-semibold text-text-primary">{ev.event}</span><span className="text-text-muted ml-2">{ev.actor_id?.name || 'System'}</span></div><span className="text-text-muted">{fmt.dateTime(ev.timestamp)}</span></div>)}</div>
             </div>
 
             {order.notes && (

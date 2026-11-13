@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { reportsAPI, shortagesAPI } from '../../services/api';
+import { reportsAPI, ordersAPI } from '../../services/api';
 import StatCard from '../../components/common/StatCard';
 import { ShoppingBag, Package, AlertTriangle, ClipboardList, TrendingUp, Layers } from 'lucide-react';
 import { fmt } from '../../utils/helpers';
@@ -10,11 +10,11 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [weekly, setWeekly] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [orders, setOrders] = useState([]);
 
   useEffect(() => {
-    reportsAPI.dashboard().then(({ data }) => {
-      setStats(data.stats);
-      setWeekly(data.weeklyOrders || []);
+    Promise.all([reportsAPI.dashboard(), ordersAPI.getAll({ limit: 8 })]).then(([dash, ord]) => {
+      setStats(dash.data.stats); setWeekly(dash.data.weeklyOrders || []); setOrders(ord.data.orders || []);
     }).finally(() => setLoading(false));
   }, []);
 
@@ -54,6 +54,12 @@ export default function AdminDashboard() {
           sub={`${fmt.number(stats?.totalShortageQty)} units short`}
           accent={stats?.unresolvedShortages > 0}
         />
+      </div>
+
+      {/* Order lifecycle */}
+      <div className="card">
+        <div className="flex items-center justify-between mb-4"><h2 className="section-title">Order Lifecycle</h2><a href="/admin/gate-verification" className="btn-secondary text-xs">Gate Verification</a></div>
+        <div className="space-y-2">{orders.map(o => <div key={o._id} className="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-elevated border border-border"><div className="min-w-0"><span className="mono text-accent text-xs font-bold">{o.order_number}</span><span className="text-xs text-text-secondary ml-2 truncate">{o.customer_id?.name}</span></div><StatusBadge status={o.status}/></div>)}{!orders.length&&<p className="text-sm text-text-muted">No orders yet.</p>}</div>
       </div>
 
       {/* Weekly chart */}

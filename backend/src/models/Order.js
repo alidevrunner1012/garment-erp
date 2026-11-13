@@ -4,7 +4,7 @@ const orderSchema = new mongoose.Schema({
   order_number: { type: String, unique: true },
   customer_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true, index: true },
   salesman_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-  status: { type: String, enum: ['pending', 'picking', 'partial', 'completed', 'cancelled'], default: 'pending', index: true },
+  status: { type: String, enum: ['pending', 'picking', 'picked', 'verification', 'partial', 'verified', 'completed', 'cancelled'], default: 'pending', index: true },
   total_items: { type: Number, default: 0 },
   total_qty: { type: Number, default: 0 },
   notes: { type: String, trim: true },
@@ -24,5 +24,4 @@ orderSchema.pre('save', async function (next) {
 });
 
 orderSchema.index({ createdAt: -1 });
-orderSchema.index({ order_number: 1 });
 module.exports = mongoose.model('Order', orderSchema);

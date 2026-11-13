@@ -1,8 +1,9 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { X } from 'lucide-react';
 import {
   LayoutDashboard, Package, Layers, BarChart3, AlertTriangle, Users,
-  MapPin, ShoppingCart, History, ListTodo, ClipboardList, FileText, LogOut, Warehouse,
+  MapPin, ClipboardCheck, ShoppingCart, History, ListTodo, ClipboardList, FileText, LogOut, Warehouse, PackagePlus,
 } from 'lucide-react';
 
 const NAV = {
@@ -11,6 +12,8 @@ const NAV = {
     { to: '/admin/products', label: 'Products', icon: Package },
     { to: '/admin/variants', label: 'Variants / SKU', icon: Layers },
     { to: '/admin/stock', label: 'Stock View', icon: BarChart3 },
+    { to: '/admin/stock-in', label: 'Stock In / Add New Stock', icon: PackagePlus },
+    { to: '/admin/gate-verification', label: 'Gate Verification', icon: ClipboardCheck },
     { to: '/admin/shortages', label: 'Shortages', icon: AlertTriangle },
     { to: '/admin/racks', label: 'Rack Master', icon: MapPin },
     { to: '/admin/users', label: 'Users', icon: Users },
@@ -34,7 +37,7 @@ const NAV = {
 
 const ROLE_LABEL = { admin: 'Admin', manager: 'Manager', salesman: 'Salesman', picker: 'Picker' };
 
-export default function Sidebar() {
+export default function Sidebar({ open = false, onClose }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const links = NAV[user?.role] || [];
@@ -45,7 +48,9 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="w-60 min-h-screen bg-card border-r border-border flex flex-col">
+    <>
+      {open && <button type="button" aria-label="Close navigation" className="sidebar-backdrop" onClick={onClose} />}
+      <aside className={`app-sidebar w-60 min-h-screen bg-card border-r border-border flex flex-col ${open ? 'is-open' : ''}`}>
       {/* Logo */}
       <div className="px-5 py-5 border-b border-border">
         <div className="flex items-center gap-2.5">
@@ -56,6 +61,9 @@ export default function Sidebar() {
             <div className="text-sm font-bold text-text-primary tracking-tight">Thread ERP</div>
             <div className="text-[10px] text-text-muted uppercase tracking-widest">Warehouse System</div>
           </div>
+          <button type="button" onClick={onClose} className="sidebar-close btn-ghost p-1.5 ml-auto" aria-label="Close navigation">
+            <X size={18} />
+          </button>
         </div>
       </div>
 
@@ -86,6 +94,7 @@ export default function Sidebar() {
                   : 'text-text-secondary hover:text-text-primary hover:bg-elevated'
               }`
             }
+            onClick={onClose}
           >
             <Icon size={16} className="flex-shrink-0" />
             {label}
@@ -103,6 +112,7 @@ export default function Sidebar() {
           Sign Out
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }
