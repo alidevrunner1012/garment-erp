@@ -40,6 +40,8 @@ const FactoryLogin = lazy(() => import('./pages/factory/FactoryLogin'));
 const FactoryShell = lazy(() => import('./pages/factory/FactoryShell'));
 const CustomerLogin = lazy(() => import('./pages/customer/CustomerLogin'));
 const CustomerPortal = lazy(() => import('./pages/customer/CustomerPortal'));
+const OfficeLogin = lazy(() => import('./pages/office/OfficeLogin'));
+const OfficeShell = lazy(() => import('./pages/office/OfficeShell'));
 
 const ProtectedRoute = ({ children, roles }) => {
   const { user, loading } = useAuth();
@@ -82,6 +84,16 @@ export default function App() {
       <Route path="/customer/*" element={
         <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
           <CustomerPortal />
+        </Suspense>
+      } />
+      <Route path="/office/login" element={
+        <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
+          <OfficeLogin />
+        </Suspense>
+      } />
+      <Route path="/office/*" element={
+        <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
+          <OfficeShell />
         </Suspense>
       } />
 

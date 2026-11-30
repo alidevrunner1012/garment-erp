@@ -5,7 +5,7 @@ const { addPaise } = require('../../shared/money');
 const { recordAudit } = require('../../shared/audit/auditService');
 const { financialYear } = require('../../shared/dates');
 
-const postSupplierBill = async ({ billNo, supplierId, poId, inwardId, receivedQuantityBase, billedQuantityBase, ratePerUnitPaise, taxPaise, dueDate, actorId }) => {
+const postSupplierBill = async ({ billNo, supplierId, poId, inwardId, receivedQuantityBase, billedQuantityBase, ratePerUnitPaise, taxPaise, dueDate, actorId, retryCount = 0 }) => {
   const session = await mongoose.startSession();
   session.startTransaction();
   try {
@@ -34,11 +34,15 @@ const postSupplierBill = async ({ billNo, supplierId, poId, inwardId, receivedQu
     return bill[0];
   } catch (error) {
     await session.abortTransaction();
+    if (retryCount < 20 && (error.code === 24 || error.code === 112 || /lock|catalog/i.test(error.message || ''))) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return postSupplierBill({ billNo, supplierId, poId, inwardId, receivedQuantityBase, billedQuantityBase, ratePerUnitPaise, taxPaise, dueDate, actorId, retryCount: retryCount + 1 });
+    }
     throw error;
   } finally { session.endSession(); }
 };
 
-const postBuyerInvoice = async ({ dispatchId, poId, buyerId, placeOfSupply, hsnSplits, dueDate, actorId }) => {
+const postBuyerInvoice = async ({ dispatchId, poId, buyerId, placeOfSupply, hsnSplits, dueDate, actorId, retryCount = 0 }) => {
   const session = await mongoose.startSession();
   session.startTransaction();
   try {
@@ -76,11 +80,15 @@ const postBuyerInvoice = async ({ dispatchId, poId, buyerId, placeOfSupply, hsnS
     return invoice;
   } catch (error) {
     await session.abortTransaction();
+    if (retryCount < 20 && (error.code === 24 || error.code === 112 || /lock|catalog/i.test(error.message || ''))) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return postBuyerInvoice({ dispatchId, poId, buyerId, placeOfSupply, hsnSplits, dueDate, actorId, retryCount: retryCount + 1 });
+    }
     throw error;
   } finally { session.endSession(); }
 };
 
-const postPaymentOrReceipt = async ({ type, partyId, mode, reference, date, amountPaise, allocations, actorId }) => {
+const postPaymentOrReceipt = async ({ type, partyId, mode, reference, date, amountPaise, allocations, actorId, retryCount = 0 }) => {
   const session = await mongoose.startSession();
   session.startTransaction();
   try {
@@ -106,11 +114,15 @@ const postPaymentOrReceipt = async ({ type, partyId, mode, reference, date, amou
     return entry;
   } catch (error) {
     await session.abortTransaction();
+    if (retryCount < 20 && (error.code === 24 || error.code === 112 || /lock|catalog/i.test(error.message || ''))) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return postPaymentOrReceipt({ type, partyId, mode, reference, date, amountPaise, allocations, actorId, retryCount: retryCount + 1 });
+    }
     throw error;
   } finally { session.endSession(); }
 };
 
-const createCostSnapshot = async ({ poId, articleId, fabricPaise, accessoriesPaise, stitchingPaise, overheadPaise, poRatePaise, bomVariancePaise, actorId }) => {
+const createCostSnapshot = async ({ poId, articleId, fabricPaise, accessoriesPaise, stitchingPaise, overheadPaise, poRatePaise, bomVariancePaise, actorId, retryCount = 0 }) => {
   const session = await mongoose.startSession();
   session.startTransaction();
   try {
@@ -124,6 +136,10 @@ const createCostSnapshot = async ({ poId, articleId, fabricPaise, accessoriesPai
     return snapshot;
   } catch (error) {
     await session.abortTransaction();
+    if (retryCount < 20 && (error.code === 24 || error.code === 112 || /lock|catalog/i.test(error.message || ''))) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return createCostSnapshot({ poId, articleId, fabricPaise, accessoriesPaise, stitchingPaise, overheadPaise, poRatePaise, bomVariancePaise, actorId, retryCount: retryCount + 1 });
+    }
     throw error;
   } finally { session.endSession(); }
 };

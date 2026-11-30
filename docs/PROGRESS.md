@@ -50,6 +50,10 @@ Source of truth for implementation progress.
 
 - Status: complete; M12 gate passed.
 
+## M13 - Office portal
+
+- Status: complete; M13 gate passed.
+
 ## Part 2 pre-flight
 
 - Status: green; 27/27 backend tests pass.
