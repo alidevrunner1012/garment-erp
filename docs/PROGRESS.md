@@ -54,6 +54,10 @@ Source of truth for implementation progress.
 
 - Status: complete; M13 gate passed.
 
+## M14 - Security and data hardening
+
+- Status: complete; M14 gate passed.
+
 ## Part 2 pre-flight
 
 - Status: green; 27/27 backend tests pass.

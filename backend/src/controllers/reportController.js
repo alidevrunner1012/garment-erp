@@ -4,16 +4,20 @@ const PickLog = require('../models/PickLog');
 const Shortage = require('../models/Shortage');
 const Variant = require('../models/Variant');
 const User = require('../models/User');
+const { businessDayBoundsUtc } = require('../modules/shared/dates');
 
 // GET /api/reports/day-end?date=YYYY-MM-DD
 const getDayEndReport = async (req, res, next) => {
   try {
-    const dateStr = req.query.date || new Date().toISOString().split('T')[0];
-    const start = new Date(dateStr);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(dateStr);
-    end.setHours(23, 59, 59, 999);
-    const range = { $gte: start, $lte: end };
+    const istDate = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date()).replace(/\//g, '-');
+    const dateStr = req.query.date || istDate;
+    const { start, end } = businessDayBoundsUtc(dateStr);
+    const range = { $gte: start, $lt: end };
 
     const [orders, pickLogs, shortages] = await Promise.all([
       Order.find({ createdAt: range })
@@ -69,10 +73,13 @@ const getDayEndReport = async (req, res, next) => {
 // GET /api/reports/dashboard - main dashboard stats
 const getDashboardStats = async (req, res, next) => {
   try {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    const istDate = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date()).replace(/\//g, '-');
+    const { start: today, end: tomorrow } = businessDayBoundsUtc(istDate);
 
     const [
       totalOrders,

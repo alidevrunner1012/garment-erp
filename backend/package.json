@@ -18,7 +18,9 @@
     "stock-integrity": "node src/scripts/stockIntegrity.js",
     "stage-integrity": "node src/scripts/stageIntegrity.js",
     "fg-integrity": "node src/scripts/fgIntegrity.js",
-    "seed:load": "node src/scripts/loadFactorySeed.js"
+    "seed:load": "node src/scripts/loadFactorySeed.js",
+    "verify:indexes": "node src/scripts/verifyIndexes.js",
+    "migrate:versioned": "node src/scripts/migrateVersioned.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

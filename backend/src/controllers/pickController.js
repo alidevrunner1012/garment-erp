@@ -13,16 +13,10 @@ const submitPickHandler = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'No picks provided' });
     }
 
-    // Validate order exists and is pickable
-    const order = await Order.findById(orderId);
-    if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
-    if (['completed', 'cancelled'].includes(order.status)) {
-      return res.status(400).json({ success: false, message: `Order already ${order.status}` });
-    }
-
     const result = await submitPick({
       orderId,
       pickerId: req.user._id,
+      actorRole: req.user.role,
       picks,
       shortageReason: String(shortageReason || '').trim() || undefined,
     });
@@ -63,6 +57,14 @@ const getPickHistory = async (req, res, next) => {
 // GET /api/pick/order/:orderId/logs
 const getOrderPickLogs = async (req, res, next) => {
   try {
+    const order = await Order.findById(req.params.orderId).select('salesman_id assigned_picker');
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found' });
+    if (req.user.role === 'salesman' && String(order.salesman_id) !== String(req.user._id)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to view these pick logs' });
+    }
+    if (req.user.role === 'picker' && order.assigned_picker && String(order.assigned_picker) !== String(req.user._id)) {
+      return res.status(403).json({ success: false, message: 'This order is assigned to another picker' });
+    }
     const logs = await PickLog.find({ order_id: req.params.orderId })
       .populate('picker_id', 'name username')
       .populate({

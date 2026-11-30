@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+require('./Sequence');
 
 const orderSchema = new mongoose.Schema({
   order_number: { type: String, unique: true },
@@ -18,12 +19,23 @@ const orderSchema = new mongoose.Schema({
 
 orderSchema.pre('save', async function (next) {
   if (!this.order_number) {
-    const count = await mongoose.model('Order').countDocuments();
-    const d = new Date();
-    const yy = String(d.getFullYear()).slice(-2);
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    this.order_number = `ORD-${yy}${mm}${dd}-${String(count + 1).padStart(5, '0')}`;
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const get = (type) => parts.find((part) => part.type === type)?.value;
+    const yy = get('year').slice(-2);
+    const mm = get('month');
+    const dd = get('day');
+    const key = `ORD-${yy}${mm}${dd}`;
+    const sequence = await mongoose.model('Sequence').findOneAndUpdate(
+      { _id: key },
+      { $inc: { value: 1 } },
+      { new: true, upsert: true, setDefaultsOnInsert: true },
+    );
+    this.order_number = `ORD-${yy}${mm}${dd}-${String(sequence.value).padStart(5, '0')}`;
   }
   next();
 });

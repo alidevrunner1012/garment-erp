@@ -11,6 +11,15 @@ const startOfBusinessDayUtc = (dateOnly) => {
   return new Date(`${dateOnly}T00:00:00.000Z`);
 };
 
+const businessDayBoundsUtc = (dateOnly) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) throw new TypeError('Business date must use YYYY-MM-DD');
+  const start = new Date(`${dateOnly}T18:30:00.000Z`);
+  start.setUTCDate(start.getUTCDate() - 1);
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + 1);
+  return { start, end };
+};
+
 const financialYear = (date = new Date()) => {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: APP_TZ,
@@ -23,4 +32,4 @@ const financialYear = (date = new Date()) => {
   return `${String(start).slice(-2)}-${String(start + 1).slice(-2)}`;
 };
 
-module.exports = { APP_TZ, toDateOnly, startOfBusinessDayUtc, financialYear };
+module.exports = { APP_TZ, toDateOnly, startOfBusinessDayUtc, businessDayBoundsUtc, financialYear };

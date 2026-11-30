@@ -10,6 +10,26 @@ const { errorHandler, notFound } = require('./middleware/errorHandler');
 const app = express();
 const legacyAuditHook = require('./modules/warehouse/middleware/legacyAuditHook');
 
+if (process.env.NODE_ENV !== 'test') {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    console.error('JWT_SECRET must be at least 32 characters');
+    process.exit(1);
+  }
+}
+
+const sanitizeNoSql = (req, res, next) => {
+  const sanitize = (value) => {
+    if (!value || typeof value !== 'object') return;
+    for (const key of Object.keys(value)) {
+      if (key.startsWith('$') || key.includes('.')) delete value[key];
+      else sanitize(value[key]);
+    }
+  };
+  sanitize(req.body);
+  sanitize(req.query);
+  sanitize(req.params);
+  next();
+};
 // Connect DB
 connectDB();
 
@@ -40,6 +60,7 @@ app.use('/api/auth/login', authLimiter);
 // Body parsing
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+app.use(sanitizeNoSql);
 app.use(legacyAuditHook);
 
 // Logging
@@ -89,6 +110,7 @@ app.use('/api/v1/warehouse/settings', require('./modules/warehouse/routes/settin
 app.use('/api/v1/customer/auth', require('./modules/customer/routes/authRoutes'));
 app.use('/api/v1/customer/catalogue', require('./modules/customer/routes/catalogueRoutes'));
 app.use('/api/v1/customer/requests', require('./modules/customer/routes/requestRoutes'));
+app.use('/api/v1/office', require('./modules/office/routes/officeRoutes'));
 
 // Error handling
 app.use(notFound);

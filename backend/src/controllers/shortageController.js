@@ -1,25 +1,39 @@
 const Shortage = require('../models/Shortage');
 const mongoose = require('mongoose');
+const { attachVariantProductImages } = require('../services/productImageService');
 
 // GET /api/shortages
 const getShortages = async (req, res, next) => {
   try {
-    const { resolved, page = 1, limit = 50 } = req.query;
+    const { resolved, page = 1, limit = 50, today } = req.query;
     const query = {};
     if (resolved !== undefined) query.resolved = resolved === 'true';
+    if (today === 'true') {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      query.created_at = { $gte: start };
+    }
 
     const total = await Shortage.countDocuments(query);
-    const shortages = await Shortage.find(query)
+    const shortageRecords = await Shortage.find(query)
       .populate('order_id', 'order_number status createdAt')
       .populate({
         path: 'variant_id',
-        select: 'color size barcode stock reserved_stock',
-        populate: { path: 'product_id', select: 'style_code style_name brand' },
+        select: 'color size barcode stock reserved_stock low_stock_threshold',
+        populate: { path: 'product_id', select: 'style_code style_name brand image' },
       })
       .sort({ created_at: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit));
+    const enrichedVariants = await attachVariantProductImages(shortageRecords.map((record) => record.variant_id).filter(Boolean));
+    const variantById = new Map(enrichedVariants.map((variant) => [String(variant._id), variant]));
+    const shortages = shortageRecords.map((record) => {
+      const data = record.toObject();
+      data.variant_id = variantById.get(String(data.variant_id?._id || data.variant_id)) || data.variant_id;
+      return data;
+    });
 
+    res.set('Cache-Control', 'no-store');
     res.json({ success: true, total, shortages });
   } catch (err) { next(err); }
 };
@@ -80,7 +94,7 @@ const getShortageSummary = async (req, res, next) => {
           as: 'rack',
         },
       },
-      { $unwind: { path: '$rack', preserveNullAndEmpty: true } },
+      { $unwind: { path: '$rack', preserveNullAndEmptyArrays: true } },
       {
         $project: {
           variant_id: '$_id',
@@ -96,6 +110,13 @@ const getShortageSummary = async (req, res, next) => {
           barcode: '$variant.barcode',
           current_stock: '$variant.stock',
           reserved_stock: '$variant.reserved_stock',
+          available_stock: { $max: [0, { $subtract: ['$variant.stock', '$variant.reserved_stock'] }] },
+          low_stock: {
+            $lte: [
+              { $max: [0, { $subtract: ['$variant.stock', '$variant.reserved_stock'] }] },
+              '$variant.low_stock_threshold',
+            ],
+          },
           rack_code: '$rack.rack_code',
         },
       },
@@ -103,6 +124,7 @@ const getShortageSummary = async (req, res, next) => {
     ]);
 
     const totalShortageQty = summary.reduce((sum, s) => sum + s.total_shortage, 0);
+    res.set('Cache-Control', 'no-store');
     res.json({ success: true, summary, totalShortageQty, uniqueSKUs: summary.length });
   } catch (err) { next(err); }
 };
@@ -135,6 +157,7 @@ const getShortageStats = async (req, res, next) => {
       },
     ]);
 
+    res.set('Cache-Control', 'no-store');
     res.json({ success: true, stats: stats || { total: 0, total_qty: 0, resolved: 0, unresolved: 0 } });
   } catch (err) { next(err); }
 };

@@ -7,8 +7,8 @@ const getRacks = async (req, res, next) => {
     const { search } = req.query;
     const query = {};
     if (search) query.$or = [
-      { rack_code: { $regex: search, $options: 'i' } },
-      { location_desc: { $regex: search, $options: 'i' } },
+      { rack_code: { $regex: String(search).slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
+      { location_desc: { $regex: String(search).slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } },
     ];
     const racks = await Rack.find(query).sort({ rack_code: 1 });
     res.json({ success: true, racks });
@@ -18,7 +18,8 @@ const getRacks = async (req, res, next) => {
 // POST /api/racks
 const createRack = async (req, res, next) => {
   try {
-    const rack = await Rack.create(req.body);
+    const allowed = (({ rack_code, location_desc, zone, active }) => ({ rack_code, location_desc, zone, active }))(req.body);
+    const rack = await Rack.create(allowed);
     res.status(201).json({ success: true, rack });
   } catch (err) { next(err); }
 };
@@ -26,7 +27,8 @@ const createRack = async (req, res, next) => {
 // PATCH /api/racks/:id
 const updateRack = async (req, res, next) => {
   try {
-    const rack = await Rack.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const allowed = (({ rack_code, location_desc, zone, active }) => ({ rack_code, location_desc, zone, active }))(req.body);
+    const rack = await Rack.findByIdAndUpdate(req.params.id, allowed, { new: true, runValidators: true });
     if (!rack) return res.status(404).json({ success: false, message: 'Rack not found' });
     res.json({ success: true, rack });
   } catch (err) { next(err); }

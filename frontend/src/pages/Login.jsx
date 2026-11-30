@@ -87,6 +87,7 @@ export default function Login() {
         </div>
 
         {/* Quick login hints */}
+        {!import.meta.env.PROD && (
         <div className="mt-4 card border-border/50 text-xs">
           <p className="text-text-muted mb-2 font-semibold uppercase tracking-wider">Demo Accounts</p>
           <div className="grid grid-cols-2 gap-1.5">
@@ -102,6 +103,7 @@ export default function Login() {
             ))}
           </div>
         </div>
+        )}
       </div>
     </div>
   );
