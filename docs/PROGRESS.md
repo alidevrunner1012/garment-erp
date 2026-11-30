@@ -46,6 +46,10 @@ Source of truth for implementation progress.
 
 - Status: complete; M11 gate passed.
 
+## M12 - Customer portal
+
+- Status: complete; M12 gate passed.
+
 ## Part 2 pre-flight
 
 - Status: green; 27/27 backend tests pass.

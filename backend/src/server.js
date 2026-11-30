@@ -86,6 +86,9 @@ app.use('/api/v1/factory/accounts', require('./modules/factory/routes/accounting
 app.use('/api/v1/warehouse/grns', require('./modules/warehouse/routes/grnRoutes'));
 app.use('/api/v1/warehouse/shipments', require('./modules/warehouse/routes/shipmentRoutes'));
 app.use('/api/v1/warehouse/settings', require('./modules/warehouse/routes/settingsRoutes'));
+app.use('/api/v1/customer/auth', require('./modules/customer/routes/authRoutes'));
+app.use('/api/v1/customer/catalogue', require('./modules/customer/routes/catalogueRoutes'));
+app.use('/api/v1/customer/requests', require('./modules/customer/routes/requestRoutes'));
 
 // Error handling
 app.use(notFound);

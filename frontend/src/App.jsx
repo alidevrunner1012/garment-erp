@@ -38,6 +38,8 @@ import ImageLightboxProvider from './context/ImageLightboxContext';
 
 const FactoryLogin = lazy(() => import('./pages/factory/FactoryLogin'));
 const FactoryShell = lazy(() => import('./pages/factory/FactoryShell'));
+const CustomerLogin = lazy(() => import('./pages/customer/CustomerLogin'));
+const CustomerPortal = lazy(() => import('./pages/customer/CustomerPortal'));
 
 const ProtectedRoute = ({ children, roles }) => {
   const { user, loading } = useAuth();
@@ -70,6 +72,16 @@ export default function App() {
       <Route path="/factory/*" element={
         <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
           <FactoryShell />
+        </Suspense>
+      } />
+      <Route path="/customer/login" element={
+        <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
+          <CustomerLogin />
+        </Suspense>
+      } />
+      <Route path="/customer/*" element={
+        <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
+          <CustomerPortal />
         </Suspense>
       } />
 

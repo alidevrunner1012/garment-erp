@@ -1,0 +1,92 @@
+const mongoose = require('mongoose');
+const { MongoMemoryReplSet } = require('mongodb-memory-server');
+const CpUser = require('../../src/modules/customer/models/Customer');
+const CpOrderRequest = require('../../src/modules/customer/models/OrderRequest');
+const WhSetting = require('../../src/modules/warehouse/models/Setting');
+const Variant = require('../../src/models/Variant');
+const Product = require('../../src/models/Product');
+const User = require('../../src/models/User');
+const { getSaleableCatalogue } = require('../../src/modules/customer/services/catalogueService');
+const { submitRequest, cancelRequest, confirmRequest } = require('../../src/modules/customer/services/requestService');
+
+describe('M12 Customer portal', () => {
+  let mongo;
+  beforeAll(async () => {
+    mongo = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
+    await mongoose.connect(mongo.getUri());
+    await Promise.all([
+      mongoose.connection.createCollection('cp_users').catch(() => {}),
+      mongoose.connection.createCollection('cp_order_requests').catch(() => {}),
+      mongoose.connection.createCollection('wh_settings').catch(() => {}),
+      mongoose.connection.createCollection('variants').catch(() => {}),
+      mongoose.connection.createCollection('products').catch(() => {}),
+      mongoose.connection.createCollection('customers').catch(() => {}),
+      mongoose.connection.createCollection('orders').catch(() => {}),
+      mongoose.connection.createCollection('orderitems').catch(() => {}),
+      mongoose.connection.createCollection('orderevents').catch(() => {}),
+      mongoose.connection.createCollection('audit_logs').catch(() => {}),
+    ]);
+  });
+  afterAll(async () => {
+    await mongoose.disconnect();
+    await mongo.stop();
+  });
+  beforeEach(async () => {
+    const collections = await mongoose.connection.db.collections();
+    await Promise.all(collections.map((collection) => collection.deleteMany({})));
+  });
+
+  test('catalogue fails closed when saleable source is unset and DTO hides stock internals', async () => {
+    const customer = await CpUser.create({
+      company_name: 'Test Buyer',
+      contact_person: 'Buyer',
+      mobile: '9876543210',
+      email: 'buyer@example.com',
+      billing_address: 'Billing',
+      shipping_address: 'Shipping',
+      password: 'password123',
+      status: 'ACTIVE',
+    });
+    const result = await getSaleableCatalogue({ customer });
+    expect(result.failClosed).toBe(true);
+    expect(result.items).toEqual([]);
+
+    await WhSetting.create({ key: 'saleable_source', value: 'warehouse_available' });
+    await WhSetting.create({ key: 'display_mode', value: 'exact' });
+    const product = await Product.create({ style_code: 'CP1', style_name: 'Customer Tee', category: 'T-Shirt', brand: 'Brand', mrp: 100 });
+    await Variant.create({ product_id: product._id, color: 'Blue', size: 'M', barcode: 'CP-BARCODE', stock: 5, reserved_stock: 2 });
+    const catalogue = await getSaleableCatalogue({ customer });
+    expect(catalogue.items).toHaveLength(1);
+    const json = JSON.stringify(catalogue.items[0]);
+    expect(json).not.toContain('barcode');
+    expect(json).not.toContain('reserved_stock');
+    expect(json).not.toContain('raw stock');
+  });
+
+  test('another customer cannot cancel an order request', async () => {
+    const first = await CpUser.create({ company_name: 'One', contact_person: 'A', mobile: '9876543211', email: 'one@example.com', billing_address: 'A', shipping_address: 'A', password: 'password123', status: 'ACTIVE' });
+    const second = await CpUser.create({ company_name: 'Two', contact_person: 'B', mobile: '9876543212', email: 'two@example.com', billing_address: 'B', shipping_address: 'B', password: 'password123', status: 'ACTIVE' });
+    const request = await submitRequest({ customerId: first._id, lines: [{ variant_id: new mongoose.Types.ObjectId(), requested_qty: 1 }], idempotencyKey: null });
+    await expect(cancelRequest({ requestId: request._id, customerId: second._id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  test('two customer confirmations cannot exceed the last 5 available units', async () => {
+    const salesman = await User.create({ username: 'm12-owner', password: 'password', role: 'salesman', name: 'Owner', portals: ['warehouse'] });
+    const customerA = await CpUser.create({ company_name: 'A', contact_person: 'A', mobile: '9876543213', email: 'a@example.com', billing_address: 'A', shipping_address: 'A', password: 'password123', status: 'ACTIVE', account_owner_salesman_id: salesman._id });
+    const customerB = await CpUser.create({ company_name: 'B', contact_person: 'B', mobile: '9876543214', email: 'b@example.com', billing_address: 'B', shipping_address: 'B', password: 'password123', status: 'ACTIVE', account_owner_salesman_id: salesman._id });
+    const product = await Product.create({ style_code: 'CP2', style_name: 'Last Stock', category: 'T-Shirt', brand: 'Brand', mrp: 100 });
+    const variant = await Variant.create({ product_id: product._id, color: 'Red', size: 'L', barcode: 'CP-LAST', stock: 5, reserved_stock: 0 });
+    const requestA = await submitRequest({ customerId: customerA._id, lines: [{ variant_id: variant._id, requested_qty: 5 }] });
+    const requestB = await submitRequest({ customerId: customerB._id, lines: [{ variant_id: variant._id, requested_qty: 5 }] });
+    await confirmRequest({
+      requestId: requestA._id,
+      confirmedLines: [{ variant_id: variant._id, confirmed_qty: 5 }],
+      actor: salesman,
+    });
+    await expect(confirmRequest({
+      requestId: requestB._id,
+      confirmedLines: [{ variant_id: variant._id, confirmed_qty: 5 }],
+      actor: salesman,
+    })).rejects.toMatchObject({ code: 'CONFIRMED_QTY_EXCEEDS_AVAILABLE' });
+  });
+});
