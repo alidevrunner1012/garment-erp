@@ -1,4 +1,8 @@
 require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
+if (process.env.NODE_ENV === 'production') {
+  console.error('Demo seed is refused when NODE_ENV=production');
+  process.exit(1);
+}
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
@@ -6,6 +10,13 @@ const Product = require('../models/Product');
 const Variant = require('../models/Variant');
 const Customer = require('../models/Customer');
 const Rack = require('../models/Rack');
+const StockLedger = require('../models/StockLedger');
+const Reconciliation = require('../models/Reconciliation');
+const ReconciliationItem = require('../models/ReconciliationItem');
+const ReconciliationScan = require('../models/ReconciliationScan');
+const ReconciliationComment = require('../models/ReconciliationComment');
+const ReconciliationScopeLock = require('../models/ReconciliationScopeLock');
+const Sequence = require('../models/Sequence');
 
 const URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/garment-erp';
 
@@ -13,7 +24,12 @@ const seed = async () => {
   try {
     await mongoose.connect(URI);
     console.log('✅ Connected');
-    await Promise.all([User.deleteMany({}), Product.deleteMany({}), Variant.deleteMany({}), Customer.deleteMany({}), Rack.deleteMany({})]);
+    await Promise.all([
+      User.deleteMany({}), Product.deleteMany({}), Variant.deleteMany({}), Customer.deleteMany({}), Rack.deleteMany({}),
+      StockLedger.deleteMany({}), Reconciliation.deleteMany({}), ReconciliationItem.deleteMany({}),
+      ReconciliationScan.deleteMany({}), ReconciliationComment.deleteMany({}),
+      ReconciliationScopeLock.deleteMany({}), Sequence.deleteMany({}),
+    ]);
     console.log('🗑️  Cleared');
 
     const racks = await Rack.insertMany([
@@ -24,7 +40,7 @@ const seed = async () => {
       { rack_code: 'C-01', location_desc: 'Zone C, Row 1, Shelf 1', zone: 'C' },
     ]);
 
-    await User.insertMany([
+    const seededUsers = await User.insertMany([
       { username: 'admin',     password: await bcrypt.hash('admin123', 12),   role: 'admin',    name: 'System Admin' },
       { username: 'manager1',  password: await bcrypt.hash('manager123', 12), role: 'manager',  name: 'Rajesh Kumar' },
       { username: 'salesman1', password: await bcrypt.hash('sales123', 12),   role: 'salesman', name: 'Amit Sharma' },
@@ -63,8 +79,21 @@ const seed = async () => {
         }
       }
     }
-    await Variant.insertMany(variants);
+    const seededVariants = await Variant.insertMany(variants);
     console.log(`📊 ${variants.length} Variants created`);
+    const seededAdmin = seededUsers.find((user) => user.role === 'admin');
+    await StockLedger.insertMany(seededVariants.map((variant) => ({
+      variant_id: variant._id,
+      type: 'OPENING_BALANCE',
+      qty_change: variant.stock,
+      stock_before: 0,
+      stock_after: variant.stock,
+      revision: 0,
+      ref_type: 'Seed',
+      ref_id: variant._id,
+      reason: 'Seed opening balance',
+      user_id: seededAdmin._id,
+    })));
 
     await Customer.insertMany([
       { name: 'Sharma Garments',  phone: '9876543210', address: 'Shop 12, Lajpat Nagar, Delhi',    gst: '07AABCS1429B1Z1' },

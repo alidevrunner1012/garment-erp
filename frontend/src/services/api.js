@@ -20,9 +20,17 @@ api.interceptors.response.use(
       window.location.href = '/login';
     }
     const msg = err.response?.data?.message || err.message || 'Request failed';
-    return Promise.reject(new Error(msg));
+    const apiError = new Error(msg);
+    apiError.status = err.response?.status;
+    apiError.code = err.response?.data?.code;
+    apiError.lines = err.response?.data?.lines;
+    return Promise.reject(apiError);
   }
 );
+
+export const publicAPI = {
+  getPortals: () => api.get('/public/portals'),
+};
 
 // ── Auth ──────────────────────────────────────────────
 export const authAPI = {
@@ -42,6 +50,23 @@ export const productsAPI = {
   create: (d) => api.post('/products', d),
   update: (id, d) => api.patch(`/products/${id}`, d),
   bulkCreate: (products) => api.post('/products/bulk', { products }),
+  getImages: (id) => api.get(`/products/${id}/images`),
+  uploadImages: (id, files) => {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('images', file));
+    return api.post(`/products/${id}/images`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  },
+  bulkUploadImages: (files) => {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('images', file));
+    return api.post('/products/images/bulk', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  },
+  setPrimaryImage: (id, imageId) => api.patch(`/products/${id}/images/${imageId}/primary`),
+  deleteImage: (id, imageId) => api.delete(`/products/${id}/images/${imageId}`),
+};
+
+export const catalogueAPI = {
+  getAll: (params) => api.get('/catalogue', { params }),
 };
 
 // ── Variants ──────────────────────────────────────────
@@ -50,7 +75,7 @@ export const variantsAPI = {
   getByBarcode: (bc) => api.get(`/variants/barcode/${bc}`),
   create: (d) => api.post('/variants', d),
   update: (id, d) => api.patch(`/variants/${id}`, d),
-  adjustStock: (id, stock) => api.patch(`/variants/${id}/stock`, { stock }),
+  adjustStock: (id, stock, reason) => api.patch(`/variants/${id}/stock`, { stock, reason }),
   delete: (id) => api.delete(`/variants/${id}`),
 };
 
@@ -107,6 +132,7 @@ export const reportsAPI = {
   dayEnd: (date) => api.get('/reports/day-end', { params: { date } }),
   salesmanPerf: (p) => api.get('/reports/salesman-performance', { params: p }),
   inventorySnapshot: () => api.get('/reports/inventory-snapshot'),
+  stockIntegrity: () => api.get('/reports/stock-integrity'),
 };
 
 // ── Racks ─────────────────────────────────────────────
@@ -116,6 +142,31 @@ export const racksAPI = {
   update: (id, d) => api.patch(`/racks/${id}`, d),
   delete: (id) => api.delete(`/racks/${id}`),
   getVariants: (id) => api.get(`/racks/${id}/variants`),
+};
+
+export const reconciliationsAPI = {
+  list: (params) => api.get('/reconciliations', { params }),
+  create: (data) => api.post('/reconciliations', data),
+  get: (id) => api.get(`/reconciliations/${id}`),
+  items: (id, params) => api.get(`/reconciliations/${id}/items`, { params }),
+  scan: (id, scans) => api.post(`/reconciliations/${id}/scan`, { scans }),
+  undo: (id) => api.post(`/reconciliations/${id}/scan/undo`),
+  setCount: (id, itemId, qty) => api.patch(`/reconciliations/${id}/items/${itemId}/count`, { qty }),
+  pause: (id) => api.post(`/reconciliations/${id}/pause`),
+  resume: (id) => api.post(`/reconciliations/${id}/resume`),
+  recount: (id, item_ids) => api.post(`/reconciliations/${id}/recount`, { item_ids }),
+  submit: (id) => api.post(`/reconciliations/${id}/submit`),
+  apply: (id, lines) => api.post(`/reconciliations/${id}/apply`, { lines }),
+  cancel: (id) => api.post(`/reconciliations/${id}/cancel`),
+  evidence: (id, itemId) => api.get(`/reconciliations/${id}/evidence/${itemId}`),
+  comment: (id, text, item_id) => api.post(`/reconciliations/${id}/comments`, { text, item_id }),
+  analytics: () => api.get('/reconciliations/analytics'),
+  pickerFreeze: () => api.get('/reconciliations/picker-freeze'),
+  export: (id) => api.get(`/reconciliations/${id}/export`, { responseType: 'blob' }),
+};
+
+export const stockLedgerAPI = {
+  list: (params) => api.get('/stock-ledger', { params }),
 };
 
 export default api;

@@ -1,0 +1,38 @@
+const AuditLog = require('./auditLog');
+
+const EVENT_CATALOGUE = Object.freeze({
+  USER_UPDATED: 'USER_UPDATED',
+  SETTINGS_UPDATED: 'SETTINGS_UPDATED',
+});
+
+const redact = (value) => {
+  if (Array.isArray(value)) return value.map(redact);
+  if (!value || typeof value !== 'object') return value;
+  const output = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (/password|secret|token|authorization/i.test(key)) output[key] = '[REDACTED]';
+    else output[key] = redact(entry);
+  }
+  return output;
+};
+
+/**
+ * Records an append-only audit entry. Call inside a transaction when changing data.
+ */
+const recordAudit = async ({ actor, module, action, entity, entityId, before, after, qtyDelta, reason, session }) => {
+  if (!EVENT_CATALOGUE[action]) throw new Error(`Unknown audit event: ${action}`);
+  const [entry] = await AuditLog.create([{
+    actor: actor || null,
+    module,
+    action,
+    entity,
+    entityId,
+    before: redact(before),
+    after: redact(after),
+    qtyDelta,
+    reason,
+  }], { session });
+  return entry;
+};
+
+module.exports = { EVENT_CATALOGUE, redact, recordAudit };

@@ -6,7 +6,16 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "seed": "node src/scripts/seed.js"
+    "seed": "node src/scripts/seed.js",
+    "seed:demo": "node src/scripts/seed.js",
+    "test": "jest --runInBand",
+    "test:characterization": "jest --runInBand tests/characterization",
+    "lint": "node scripts/checkBoundaries.js",
+    "lint:boundary": "node scripts/checkBoundaries.js",
+    "migrate:user-portals": "node src/scripts/migrateUserPortals.js",
+    "migrate:stock-ledger": "node src/scripts/migrateStockLedger.js",
+    "migrate:product-images": "node src/scripts/migrateProductImages.js",
+    "stock-integrity": "node src/scripts/stockIntegrity.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -18,9 +27,18 @@
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.0.3",
-    "morgan": "^1.10.0"
+    "morgan": "^1.10.0",
+    "multer": "^2.0.2",
+    "sharp": "^0.35.5"
   },
   "devDependencies": {
-    "nodemon": "^3.0.2"
+    "jest": "^29.7.0",
+    "mongodb-memory-server": "^10.4.3",
+    "nodemon": "^3.0.2",
+    "supertest": "^7.3.2"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testTimeout": 120000
   }
 }

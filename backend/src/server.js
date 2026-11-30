@@ -23,6 +23,7 @@ app.use(cors({
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 500,
+  skip: (req) => req.method === 'POST' && /^\/reconciliations\/[^/]+\/scan$/.test(req.path),
   message: { success: false, message: 'Too many requests, please try again later.' },
 });
 app.use('/api/', limiter);
@@ -36,8 +37,8 @@ const authLimiter = rateLimit({
 app.use('/api/auth/login', authLimiter);
 
 // Body parsing
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Logging
 if (process.env.NODE_ENV !== 'test') {
@@ -57,6 +58,7 @@ app.get('/api/health', (req, res) => {
 // Routes
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/products', require('./routes/productRoutes'));
+app.use('/api/catalogue', require('./routes/catalogueRoutes'));
 app.use('/api/variants', require('./routes/variantRoutes'));
 app.use('/api/customers', require('./routes/customerRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
@@ -66,6 +68,10 @@ app.use('/api/stock-in', require('./routes/stockInRoutes'));
 app.use('/api/shortages', require('./routes/shortageRoutes'));
 app.use('/api/reports', require('./routes/reportRoutes'));
 app.use('/api/racks', require('./routes/rackRoutes'));
+app.use('/api/reconciliations', require('./routes/reconciliationRoutes'));
+app.use('/api/stock-ledger', require('./routes/stockLedgerRoutes'));
+app.use('/api/public', require('./modules/shared/publicRoutes'));
+app.use('/api/v1/factory/auth', require('./modules/factory/routes/authRoutes'));
 
 // Error handling
 app.use(notFound);

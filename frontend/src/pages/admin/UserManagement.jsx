@@ -8,7 +8,21 @@ import { fmt } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 
 const ROLES = ['admin', 'manager', 'salesman', 'picker'];
-const EMPTY = { username: '', password: '', name: '', role: 'salesman', active: true };
+const PORTALS = ['warehouse', 'factory', 'office'];
+const FACTORY_ROLES = [
+  'purchase', 'store', 'lab_coordinator', 'quality', 'merchandiser', 'cutting',
+  'production', 'jobwork_manager', 'finishing', 'packing', 'dispatch', 'accounts',
+  'management', 'factory_admin',
+];
+const EMPTY = {
+  username: '',
+  password: '',
+  name: '',
+  role: 'salesman',
+  active: true,
+  portals: ['warehouse'],
+  factory_roles: [],
+};
 
 export default function UserManagement() {
   const [users, setUsers] = useState([]);
@@ -32,7 +46,15 @@ export default function UserManagement() {
   const openCreate = () => { setEditing(null); setForm(EMPTY); setModal(true); };
   const openEdit = (u) => {
     setEditing(u);
-    setForm({ username: u.username, name: u.name, role: u.role, password: '', active: u.active });
+    setForm({
+      username: u.username,
+      name: u.name,
+      role: u.role,
+      password: '',
+      active: u.active,
+      portals: u.portals?.length ? u.portals : ['warehouse'],
+      factory_roles: u.factory_roles || [],
+    });
     setModal(true);
   };
 
@@ -42,7 +64,13 @@ export default function UserManagement() {
     if (!editing && (!form.username || !form.password)) return toast.error('Username and password required for new user');
     setSaving(true);
     try {
-      const payload = { name: form.name, role: form.role, active: form.active };
+      const payload = {
+        name: form.name,
+        role: form.role,
+        active: form.active,
+        portals: form.portals,
+        factory_roles: form.factory_roles,
+      };
       if (!editing) { payload.username = form.username; payload.password = form.password; }
       else if (form.password) payload.password = form.password;
 
@@ -144,6 +172,50 @@ export default function UserManagement() {
                 className="w-4 h-4 accent-amber-400" />
               <label htmlFor="active-chk" className="text-sm text-text-secondary cursor-pointer">Account Active</label>
             </div>
+          )}
+          <fieldset>
+            <legend className="label">Portal access</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {PORTALS.map((portal) => (
+                <label key={portal} className="flex items-center gap-2 text-sm text-text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={form.portals.includes(portal)}
+                    onChange={(e) => setForm((current) => ({
+                      ...current,
+                      portals: e.target.checked
+                        ? [...current.portals, portal]
+                        : current.portals.filter((entry) => entry !== portal),
+                    }))}
+                    className="w-4 h-4 accent-amber-400"
+                  />
+                  {portal.charAt(0).toUpperCase() + portal.slice(1)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {form.portals.includes('factory') && (
+            <fieldset>
+              <legend className="label">Factory departments</legend>
+              <div className="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto">
+                {FACTORY_ROLES.map((department) => (
+                  <label key={department} className="flex items-center gap-2 text-xs text-text-secondary">
+                    <input
+                      type="checkbox"
+                      checked={form.factory_roles.includes(department)}
+                      onChange={(e) => setForm((current) => ({
+                        ...current,
+                        factory_roles: e.target.checked
+                          ? [...current.factory_roles, department]
+                          : current.factory_roles.filter((entry) => entry !== department),
+                      }))}
+                      className="w-4 h-4 accent-amber-400"
+                    />
+                    {department.replaceAll('_', ' ')}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           )}
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setModal(false)} className="btn-secondary">Cancel</button>

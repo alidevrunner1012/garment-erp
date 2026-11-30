@@ -1,0 +1,36 @@
+# Progress
+
+Source of truth for implementation progress.
+
+## M0 - Audit and safety net
+
+- Status: complete; waiting for approval to proceed to M1.
+- Audit: `docs/AUDIT.md`
+- Characterization suite: `backend/tests/characterization/legacy.behavior.test.js`
+- Production feature code changes: none.
+- Test infrastructure: Jest, Supertest and MongoDB Memory Server replica set.
+
+## M1 - Platform foundation
+-
+- Status: complete; M1 gate passed.
+- Shared utilities, additive users fields/migration, public portal flags, Factory auth and boundary guard
+  are implemented.
+- M1 characterization and unit tests are green.
+
+## M2 - Landing page and Factory shell
+
+- Status: not started.
+
+## M3 - Factory masters, buyer PO, BOM and planning
+
+- Status: not started.
+
+## M4-M9
+
+- Status: not started.
+
+## Open questions
+
+- No answer is required for M0; proceed to M1 only after explicit approval.
+- No legacy risk is changed without separate approval.
+- Take a database backup before every migration or destructive operation.
