@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Layout from './components/common/Layout';
@@ -15,10 +16,12 @@ import UserManagement from './pages/admin/UserManagement';
 import RackManagement from './pages/admin/RackManagement';
 import GateVerification from './pages/admin/GateVerification';
 import StockIn from './pages/admin/StockIn';
+import ProductPhotoManager from './pages/admin/ProductPhotoManager';
 
 // Salesman pages
 import SalesmanDashboard from './pages/salesman/Dashboard';
 import NewOrder from './pages/salesman/NewOrder';
+import SalesmanCatalogue from './pages/salesman/Catalogue';
 import OrderHistory from './pages/salesman/OrderHistory';
 
 // Picker pages
@@ -28,6 +31,13 @@ import PickEntry from './pages/picker/PickEntry';
 // Manager pages
 import ManagerDashboard from './pages/manager/Dashboard';
 import Reports from './pages/manager/Reports';
+import ReconciliationList from './pages/reconciliation/ReconciliationList';
+import ReconciliationWorkspace from './pages/reconciliation/ReconciliationWorkspace';
+import StockLedger from './pages/reconciliation/StockLedger';
+import ImageLightboxProvider from './context/ImageLightboxContext';
+
+const FactoryLogin = lazy(() => import('./pages/factory/FactoryLogin'));
+const FactoryShell = lazy(() => import('./pages/factory/FactoryShell'));
 
 const ProtectedRoute = ({ children, roles }) => {
   const { user, loading } = useAuth();
@@ -48,14 +58,26 @@ export default function App() {
   if (loading) return <div className="min-h-screen flex items-center justify-center bg-base"><Spinner size="lg" /></div>;
 
   return (
+    <ImageLightboxProvider>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Landing />} />
+      <Route path="/factory/login" element={
+        <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
+          <FactoryLogin />
+        </Suspense>
+      } />
+      <Route path="/factory/*" element={
+        <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
+          <FactoryShell />
+        </Suspense>
+      } />
 
       {/* Admin */}
       <Route path="/admin" element={<ProtectedRoute roles={['admin']}><Layout /></ProtectedRoute>}>
         <Route index element={<AdminDashboard />} />
         <Route path="products" element={<ProductMaster />} />
+        <Route path="product-photos" element={<ProductPhotoManager />} />
         <Route path="variants" element={<VariantManagement />} />
         <Route path="stock" element={<StockView />} />
         <Route path="stock-in" element={<StockIn />} />
@@ -63,6 +85,9 @@ export default function App() {
         <Route path="shortages" element={<ShortageDashboard />} />
         <Route path="users" element={<UserManagement />} />
         <Route path="racks" element={<RackManagement />} />
+        <Route path="reconciliations" element={<ReconciliationList />} />
+        <Route path="reconciliations/:id" element={<ReconciliationWorkspace />} />
+        <Route path="stock-ledger" element={<StockLedger />} />
       </Route>
 
       {/* Manager (also sees admin routes) */}
@@ -72,12 +97,16 @@ export default function App() {
         <Route path="orders" element={<OrderHistory />} />
         <Route path="shortages" element={<ShortageDashboard />} />
         <Route path="stock" element={<StockView />} />
+        <Route path="reconciliations" element={<ReconciliationList />} />
+        <Route path="reconciliations/:id" element={<ReconciliationWorkspace />} />
+        <Route path="stock-ledger" element={<StockLedger />} />
       </Route>
 
       {/* Salesman */}
       <Route path="/salesman" element={<ProtectedRoute roles={['salesman']}><Layout /></ProtectedRoute>}>
         <Route index element={<SalesmanDashboard />} />
         <Route path="new-order" element={<NewOrder />} />
+        <Route path="catalogue" element={<SalesmanCatalogue />} />
         <Route path="orders" element={<OrderHistory />} />
       </Route>
 
@@ -89,5 +118,6 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </ImageLightboxProvider>
   );
 }

@@ -1,98 +1,80 @@
-import { Link } from 'react-router-dom';
-import {
-  ArrowRight, BarChart3, Boxes, ClipboardCheck, Factory, Menu, PackageCheck,
-  ShieldCheck, Sparkles, Warehouse, X,
-} from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Warehouse, Factory, Users, Briefcase } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
-const workflow = ['Inventory Management', 'Order Creation', 'Order Assignment', 'Picker Workflow', 'Gate Verification', 'Order Completion', 'Inventory Ledger & Reports'];
-const features = [
-  ['Product Master & SKU Management', 'Keep every article, variant, barcode and rack location organized.', Boxes],
-  ['Live Inventory Tracking', 'See reserved, available and picked stock without spreadsheet drift.', BarChart3],
-  ['Automated Picking', 'Move orders through the warehouse with clear, accountable pick progress.', PackageCheck],
-  ['Smart Gate Verification', 'Scan articles in any order and finish verification without extra clicks.', ClipboardCheck],
-  ['Warehouse Management', 'Connect stock-in, racks, movements and fulfillment in one workspace.', Warehouse],
-  ['Role-Based Access Control', 'Give each team member the right tools for their role and responsibility.', ShieldCheck],
+const PORTALS = [
+  { id: 'warehouse', name: 'Warehouse', purpose: 'Inventory, orders and dispatch operations', icon: Warehouse, href: null },
+  { id: 'factory', name: 'Factory', purpose: 'Production planning and floor execution', icon: Factory, href: '#/factory' },
+  { id: 'customer', name: 'Customer', purpose: 'Orders, deliveries and account access', icon: Users, href: '#/customer' },
+  { id: 'office', name: 'Office', purpose: 'Management, costing and reporting', icon: Briefcase, href: '#/office/login' },
 ];
 
 export default function Landing() {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { user } = useAuth();
+  const [portals, setPortals] = useState({
+    warehouse: { enabled: true, maintenance: false },
+    factory: { enabled: true, maintenance: false },
+    customer: { enabled: false, maintenance: false },
+    office: { enabled: false, maintenance: false },
+  });
+  const [healthy, setHealthy] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/public/portals')
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => { if (data?.portals) setPortals(data.portals); })
+      .catch(() => {});
+    fetch('/api/health')
+      .then((response) => setHealthy(response.ok))
+      .catch(() => setHealthy(false));
+  }, []);
+
+  const warehouseHref = user ? `#/${user.role}` : '#/login';
+
   return (
-    <div className="min-h-screen overflow-hidden bg-base text-text-primary">
-      <header className="fixed inset-x-0 top-0 z-30 border-b border-border/60 bg-base/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
-          <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-black"><Warehouse size={19} /></span>
-            <span>Thread <span className="text-accent">ERP</span></span>
-          </Link>
-          <nav className={`${menuOpen ? 'absolute left-4 right-4 top-16 flex' : 'hidden'} flex-col gap-4 rounded-2xl border border-border bg-card p-5 md:static md:flex md:flex-row md:items-center md:border-0 md:bg-transparent md:p-0`}>
-            <a href="#workflow" onClick={() => setMenuOpen(false)} className="text-sm text-text-secondary hover:text-text-primary">Our Workflow</a>
-            <a href="#features" onClick={() => setMenuOpen(false)} className="text-sm text-text-secondary hover:text-text-primary">Features</a>
-            <a href="#about" onClick={() => setMenuOpen(false)} className="text-sm text-text-secondary hover:text-text-primary">About</a>
-            <Link to="/login" className="btn-primary justify-center">Access ERP <ArrowRight size={14} /></Link>
-          </nav>
-          <button className="btn-ghost p-2 md:hidden" onClick={() => setMenuOpen((open) => !open)} aria-label="Toggle navigation">
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        </div>
-      </header>
-
-      <main>
-        <section className="relative isolate px-5 pb-24 pt-40 lg:px-8 lg:pb-32">
-          <div className="absolute inset-0 -z-10 opacity-40" style={{ backgroundImage: 'linear-gradient(rgba(37,40,64,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(37,40,64,.35) 1px, transparent 1px)', backgroundSize: '48px 48px' }} />
-          <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[1.05fr_.95fr]">
-            <div>
-              <p className="mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-[.25em] text-accent"><Sparkles size={14} /> Garment operations, connected</p>
-              <h1 className="max-w-3xl text-5xl font-black leading-[1.04] tracking-tight sm:text-6xl lg:text-7xl">From Nature to Fabric.<br /><span className="text-accent">From Fabric to Intelligence.</span></h1>
-              <p className="mt-7 max-w-xl text-lg leading-8 text-text-secondary">Thread ERP connects your entire garment warehouse operation — from inventory and order management to picking and gate verification — in one intelligent system.</p>
-              <div className="mt-9 flex flex-wrap gap-3">
-                <Link to="/login" className="btn-primary px-6 py-3">Access ERP <ArrowRight size={16} /></Link>
-                <a href="#features" className="btn-secondary px-6 py-3">Explore Features</a>
-              </div>
-            </div>
-            <div className="relative mx-auto flex aspect-square w-full max-w-[30rem] items-center justify-center">
-              <div className="absolute inset-8 rounded-full border border-accent/20 shadow-[0_0_100px_rgba(245,158,11,.12)]" />
-              <div className="absolute inset-20 rounded-full border border-accent/10" />
-              <div className="relative text-center">
-                <div className="mx-auto mb-4 flex h-28 w-28 items-center justify-center rounded-[2rem] border border-accent/40 bg-accent/10 text-7xl shadow-[0_0_60px_rgba(245,158,11,.18)]">🌳</div>
-                <p className="text-xs font-bold uppercase tracking-[.3em] text-accent">Tree → Fiber → Yarn</p>
-                <p className="mt-2 text-sm text-text-secondary">Fabric → Garment → Warehouse</p>
-              </div>
-              {['ROOTS', 'YARN', 'FABRIC', 'ERP'].map((label, index) => (
-                <span key={label} className={`absolute rounded-full border border-border bg-card px-3 py-1 text-[10px] font-bold tracking-widest text-text-secondary ${['left-0 top-1/2', 'right-2 top-20', 'bottom-14 right-4', 'bottom-2 left-1/2'][index]}`}>{label}</span>
-              ))}
-            </div>
-          </div>
+    <main className="relative min-h-screen overflow-hidden bg-base px-4 py-8 md:px-8">
+      <svg className="absolute inset-x-0 top-0 h-44 w-full opacity-[0.07] text-accent" viewBox="0 0 1200 180" aria-hidden="true">
+        <g fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M60 150C220 130 210 45 360 70c130 22 160 100 300 50 120-43 190-118 480-20" />
+          <path d="M360 70c-45-35-90-42-140-16M360 70c-18-45-8-74 28-96M660 120c55-24 75-64 66-112M660 120c98 7 142-28 170-72M840 100c46-28 84-34 115-18" />
+          <path d="M180 64l42 8M190 86l50 4M260 48l36 18M700 92l46-18M720 110l52-4M920 84l48 7" />
+        </g>
+      </svg>
+      <div className="relative mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl flex-col">
+        <header className="text-center">
+          <h1 className="text-3xl md:text-4xl font-bold tracking-[0.18em] text-text-primary">G.I.E-INV</h1>
+          <p className="mt-2 text-sm md:text-base text-text-secondary">One platform for garments from fibre to finished goods</p>
+        </header>
+        <section className="grid flex-1 content-center gap-4 py-8 sm:grid-cols-2" aria-label="ERP portals">
+          {PORTALS.map(({ id, name, purpose, icon: Icon, href }) => {
+            const status = portals[id] || { enabled: false, maintenance: false };
+            const statusText = status.maintenance ? 'Maintenance' : status.enabled ? 'Available' : 'Not enabled';
+            const destination = id === 'warehouse' ? warehouseHref : href;
+            return (
+              <a key={id} href={destination} aria-label={`Open ${name} portal`}
+                className="card group min-h-40 border-border-light p-5 transition hover:border-accent/60 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-accent">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent">
+                    <Icon size={24} />
+                  </div>
+                  <span className={`badge border ${status.enabled ? 'bg-success/10 text-success border-success/20' : 'bg-elevated text-text-muted border-border'}`}>
+                    {statusText}
+                  </span>
+                </div>
+                <h2 className="mt-5 text-xl font-semibold text-text-primary">{name}</h2>
+                <p className="mt-1 text-sm text-text-secondary">{purpose}</p>
+              </a>
+            );
+          })}
         </section>
-
-        <section id="workflow" className="border-y border-border bg-card/40 px-5 py-20 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <p className="text-xs font-bold uppercase tracking-[.25em] text-accent">One connected flow</p>
-            <h2 className="mt-3 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Every handoff visible. Every movement accountable.</h2>
-            <div className="mt-12 grid gap-3 md:grid-cols-4 lg:grid-cols-7">
-              {workflow.map((step, index) => <div key={step} className="relative rounded-2xl border border-border bg-card p-4"><span className="mono text-accent">0{index + 1}</span><p className="mt-8 text-sm font-semibold leading-5">{step}</p>{index < workflow.length - 1 && <ArrowRight className="absolute -right-3 top-1/2 z-10 hidden text-accent md:block" size={16} />}</div>)}
-            </div>
-          </div>
-        </section>
-
-        <section id="features" className="px-5 py-20 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <p className="text-xs font-bold uppercase tracking-[.25em] text-accent">Built for the floor</p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">The operating system for your garment warehouse.</h2>
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {features.map(([title, description, Icon]) => <article key={title} className="group rounded-2xl border border-border bg-card p-6 transition hover:-translate-y-1 hover:border-accent/50"><Icon className="text-accent" size={23} /><h3 className="mt-6 font-bold">{title}</h3><p className="mt-2 text-sm leading-6 text-text-secondary">{description}</p></article>)}
-            </div>
-          </div>
-        </section>
-
-        <section id="about" className="px-5 pb-24 lg:px-8">
-          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 rounded-3xl border border-accent/20 bg-accent/5 p-8 sm:p-12 md:flex-row md:items-center">
-            <div><p className="text-xs font-bold uppercase tracking-[.25em] text-accent">Thread ERP</p><h2 className="mt-3 max-w-2xl text-3xl font-bold">Turn the complexity of movement into a clear, confident operation.</h2></div>
-            <Link to="/login" className="btn-primary shrink-0 px-6 py-3">Enter your workspace <ArrowRight size={16} /></Link>
-          </div>
-        </section>
-      </main>
-      <footer className="border-t border-border px-5 py-7 text-center text-xs text-text-muted">© {new Date().getFullYear()} Thread ERP · Garment Warehouse Intelligence</footer>
-    </div>
+        <footer className="flex items-center justify-between border-t border-border pt-4 text-xs text-text-muted">
+          <span>Build 1.0.0</span>
+          <span className="flex items-center gap-2">
+            <span className={`h-2 w-2 rounded-full ${healthy ? 'bg-success' : 'bg-error'}`} aria-label={healthy ? 'API healthy' : 'API unavailable'} />
+            API {healthy ? 'online' : 'offline'}
+          </span>
+        </footer>
+      </div>
+    </main>
   );
 }

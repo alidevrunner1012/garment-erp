@@ -18,8 +18,10 @@ Source of truth for implementation progress.
 - M1 characterization and unit tests are green.
 
 ## M2 - Landing page and Factory shell
-
-- Status: not started.
+-
+- Status: complete; M2 gate passed.
+- Four-card landing, public status, separate Factory token session, permission sidebar and real-data
+  zero-safe dashboard are implemented.
 
 ## M3 - Factory masters, buyer PO, BOM and planning
 

@@ -26,6 +26,7 @@ describe('M1 platform foundation', () => {
     app.use(express.json());
     app.use('/api/public', require('../../src/modules/shared/publicRoutes'));
     app.use('/api/v1/factory/auth', require('../../src/modules/factory/routes/authRoutes'));
+    app.use('/api/v1/factory/dashboard', require('../../src/modules/factory/routes/dashboardRoutes'));
     app.get('/api/v1/factory/probe',
       protect,
       requirePortal('factory'),
@@ -125,6 +126,31 @@ describe('M1 platform foundation', () => {
       .get('/api/v1/factory/probe')
       .set('Authorization', `Bearer ${token}`);
     expect(response.status).toBe(403);
+  });
+
+  test('factory dashboard is real-data empty-state ready and permission protected', async () => {
+    const user = await User.create({
+      username: 'factory-cutting',
+      password: 'password',
+      role: 'factory',
+      name: 'Cutting User',
+      portals: ['factory'],
+      factory_roles: ['cutting'],
+    });
+    const token = jwt.sign({
+      id: user._id,
+      aud: 'factory',
+      token_version: 0,
+    }, process.env.JWT_SECRET);
+
+    const response = await request(app)
+      .get('/api/v1/factory/dashboard')
+      .set('Authorization', `Bearer ${token}`);
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.dashboard.poPipeline.ordered).toBe(0);
+    expect(response.body.dashboard.labPending).toBe(0);
+    expect(response.body.dashboard.lowAccessories).toBe(0);
   });
 
   test('RBAC table denies every route for every role not mapped to the permission', () => {

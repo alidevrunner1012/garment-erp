@@ -72,6 +72,7 @@ app.use('/api/reconciliations', require('./routes/reconciliationRoutes'));
 app.use('/api/stock-ledger', require('./routes/stockLedgerRoutes'));
 app.use('/api/public', require('./modules/shared/publicRoutes'));
 app.use('/api/v1/factory/auth', require('./modules/factory/routes/authRoutes'));
+app.use('/api/v1/factory/dashboard', require('./modules/factory/routes/dashboardRoutes'));
 
 // Error handling
 app.use(notFound);
