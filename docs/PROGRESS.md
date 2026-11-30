@@ -38,6 +38,11 @@ Source of truth for implementation progress.
 
 - Status: core implementation complete; final regression gate passed.
 
+## Part 2 pre-flight
+
+- Status: green; 27/27 backend tests pass.
+- Stabilized transaction test setup by preserving collections and clearing rows between cases.
+
 ## Open questions
 
 - No answer is required for M0; proceed to M1 only after explicit approval.

@@ -13,22 +13,28 @@ describe('M5-M8 production flow', () => {
   beforeAll(async () => {
     mongo = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
     await mongoose.connect(mongo.getUri());
-  });
-  afterAll(async () => {
-    await mongoose.disconnect();
-    await mongo.stop();
-  });
-  beforeEach(async () => {
-    await mongoose.connection.db.dropDatabase();
     await Promise.all([
-      mongoose.connection.createCollection('fac_stage_ledgers').catch(() => {}),
+      mongoose.connection.createCollection('fac_stage_ledger').catch(() => {}),
+      mongoose.connection.createCollection('fac_stage_balances').catch(() => {}),
       mongoose.connection.createCollection('fac_job_challans').catch(() => {}),
       mongoose.connection.createCollection('audit_logs').catch(() => {}),
       mongoose.connection.createCollection('fac_cartons').catch(() => {}),
       mongoose.connection.createCollection('fac_dispatches').catch(() => {}),
       mongoose.connection.createCollection('fac_finishing_records').catch(() => {}),
       mongoose.connection.createCollection('fac_qc_records').catch(() => {}),
+      mongoose.connection.createCollection('fac_buyers').catch(() => {}),
+      mongoose.connection.createCollection('fac_articles').catch(() => {}),
+      mongoose.connection.createCollection('fac_pos').catch(() => {}),
+      mongoose.connection.createCollection('users').catch(() => {}),
     ]);
+  });
+  afterAll(async () => {
+    await mongoose.disconnect();
+    await mongo.stop();
+  });
+  beforeEach(async () => {
+    const collections = await mongoose.connection.db.collections();
+    await Promise.all(collections.map((collection) => collection.deleteMany({})));
   });
 
   test('job work 1000 issued and 850 received leaves 150 pending', async () => {
