@@ -24,8 +24,7 @@ Source of truth for implementation progress.
   zero-safe dashboard are implemented.
 
 ## M3 - Factory masters, buyer PO, BOM and planning
-
-- Status: not started.
+- Status: complete; M3 gate passed.
 
 ## M4-M9
 

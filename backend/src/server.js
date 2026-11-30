@@ -73,6 +73,9 @@ app.use('/api/stock-ledger', require('./routes/stockLedgerRoutes'));
 app.use('/api/public', require('./modules/shared/publicRoutes'));
 app.use('/api/v1/factory/auth', require('./modules/factory/routes/authRoutes'));
 app.use('/api/v1/factory/dashboard', require('./modules/factory/routes/dashboardRoutes'));
+app.use('/api/v1/factory/masters', require('./modules/factory/routes/masterRoutes'));
+app.use('/api/v1/factory/pos', require('./modules/factory/routes/poRoutes'));
+app.use('/api/v1/factory/planning', require('./modules/factory/routes/planningRoutes'));
 
 // Error handling
 app.use(notFound);
