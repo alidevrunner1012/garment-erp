@@ -80,6 +80,7 @@ app.use('/api/v1/factory/materials', require('./modules/factory/routes/materials
 app.use('/api/v1/factory/cutting', require('./modules/factory/routes/cuttingRoutes'));
 app.use('/api/v1/factory/flow', require('./modules/factory/routes/flowRoutes'));
 app.use('/api/v1/factory/reports', require('./modules/factory/routes/reportsRoutes'));
+app.use('/api/v1/factory/accounts', require('./modules/factory/routes/accountingRoutes'));
 
 // Error handling
 app.use(notFound);

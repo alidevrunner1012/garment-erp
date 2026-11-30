@@ -38,6 +38,10 @@ Source of truth for implementation progress.
 
 - Status: core implementation complete; final regression gate passed.
 
+## M10 - Factory accounts and costing
+
+- Status: complete; M10 gate passed.
+
 ## Part 2 pre-flight
 
 - Status: green; 27/27 backend tests pass.

@@ -19,6 +19,11 @@ const EVENT_CATALOGUE = Object.freeze({
   STAGE_QC_PASS: 'STAGE_QC_PASS',
   STAGE_PACKED: 'STAGE_PACKED',
   STAGE_DISPATCHED: 'STAGE_DISPATCHED',
+  SUPPLIER_BILL_POSTED: 'SUPPLIER_BILL_POSTED',
+  BUYER_INVOICE_POSTED: 'BUYER_INVOICE_POSTED',
+  SUPPLIER_PAYMENT_POSTED: 'SUPPLIER_PAYMENT_POSTED',
+  BUYER_RECEIPT_POSTED: 'BUYER_RECEIPT_POSTED',
+  COST_SNAPSHOT_FROZEN: 'COST_SNAPSHOT_FROZEN',
 });
 
 const redact = (value) => {
@@ -37,18 +42,30 @@ const redact = (value) => {
  */
 const recordAudit = async ({ actor, module, action, entity, entityId, before, after, qtyDelta, reason, session }) => {
   if (!EVENT_CATALOGUE[action]) throw new Error(`Unknown audit event: ${action}`);
-  const [entry] = await AuditLog.create([{
-    actor: actor || null,
-    module,
-    action,
-    entity,
-    entityId,
-    before: redact(before),
-    after: redact(after),
-    qtyDelta,
-    reason,
-  }], { session });
-  return entry;
+  for (let attempt = 0; attempt < 25; attempt++) {
+    try {
+      const [entry] = await AuditLog.create([{
+        actor: actor || null,
+        module,
+        action,
+        entity,
+        entityId,
+        before: redact(before),
+        after: redact(after),
+        qtyDelta,
+        reason,
+      }], { session });
+      return entry;
+    } catch (error) {
+      if (attempt < 24 && (error.code === 112 || error.code === 24 || error.code === 244 ||
+        error.hasErrorLabel?.('TransientTransactionError') ||
+        /catalog changes|lock/i.test(error.message || ''))) {
+        await new Promise((resolve) => setTimeout(resolve, 5 + Math.floor(Math.random() * 15)));
+        continue;
+      }
+      throw error;
+    }
+  }
 };
 
 module.exports = { EVENT_CATALOGUE, redact, recordAudit };
