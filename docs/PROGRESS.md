@@ -42,6 +42,10 @@ Source of truth for implementation progress.
 
 - Status: complete; M10 gate passed.
 
+## M11 - Warehouse additive layer
+
+- Status: complete; M11 gate passed.
+
 ## Part 2 pre-flight
 
 - Status: green; 27/27 backend tests pass.

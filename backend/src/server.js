@@ -8,6 +8,7 @@ const connectDB = require('./config/db');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 
 const app = express();
+const legacyAuditHook = require('./modules/warehouse/middleware/legacyAuditHook');
 
 // Connect DB
 connectDB();
@@ -39,6 +40,7 @@ app.use('/api/auth/login', authLimiter);
 // Body parsing
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+app.use(legacyAuditHook);
 
 // Logging
 if (process.env.NODE_ENV !== 'test') {
@@ -81,6 +83,9 @@ app.use('/api/v1/factory/cutting', require('./modules/factory/routes/cuttingRout
 app.use('/api/v1/factory/flow', require('./modules/factory/routes/flowRoutes'));
 app.use('/api/v1/factory/reports', require('./modules/factory/routes/reportsRoutes'));
 app.use('/api/v1/factory/accounts', require('./modules/factory/routes/accountingRoutes'));
+app.use('/api/v1/warehouse/grns', require('./modules/warehouse/routes/grnRoutes'));
+app.use('/api/v1/warehouse/shipments', require('./modules/warehouse/routes/shipmentRoutes'));
+app.use('/api/v1/warehouse/settings', require('./modules/warehouse/routes/settingsRoutes'));
 
 // Error handling
 app.use(notFound);
