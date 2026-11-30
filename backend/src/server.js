@@ -76,6 +76,7 @@ app.use('/api/v1/factory/dashboard', require('./modules/factory/routes/dashboard
 app.use('/api/v1/factory/masters', require('./modules/factory/routes/masterRoutes'));
 app.use('/api/v1/factory/pos', require('./modules/factory/routes/poRoutes'));
 app.use('/api/v1/factory/planning', require('./modules/factory/routes/planningRoutes'));
+app.use('/api/v1/factory/materials', require('./modules/factory/routes/materialsRoutes'));
 
 // Error handling
 app.use(notFound);

@@ -28,7 +28,11 @@ Source of truth for implementation progress.
 
 ## M4-M9
 
-- Status: not started.
+- Status: M5-M9 next.
+
+## M4 - Fabric, lab and accessories
+
+- Status: complete; M4 gate passed.
 
 ## Open questions
 
