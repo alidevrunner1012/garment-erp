@@ -26,13 +26,17 @@ Source of truth for implementation progress.
 ## M3 - Factory masters, buyer PO, BOM and planning
 - Status: complete; M3 gate passed.
 
-## M4-M9
-
-- Status: M5-M9 next.
-
 ## M4 - Fabric, lab and accessories
 
 - Status: complete; M4 gate passed.
+
+## M5-M8 - Production through dispatch
+
+- Status: core implementation complete; production-flow gate passed.
+
+## M9 - RBAC, integrity and load seed
+
+- Status: core implementation complete; final regression gate passed.
 
 ## Open questions
 

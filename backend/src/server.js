@@ -77,6 +77,9 @@ app.use('/api/v1/factory/masters', require('./modules/factory/routes/masterRoute
 app.use('/api/v1/factory/pos', require('./modules/factory/routes/poRoutes'));
 app.use('/api/v1/factory/planning', require('./modules/factory/routes/planningRoutes'));
 app.use('/api/v1/factory/materials', require('./modules/factory/routes/materialsRoutes'));
+app.use('/api/v1/factory/cutting', require('./modules/factory/routes/cuttingRoutes'));
+app.use('/api/v1/factory/flow', require('./modules/factory/routes/flowRoutes'));
+app.use('/api/v1/factory/reports', require('./modules/factory/routes/reportsRoutes'));
 
 // Error handling
 app.use(notFound);

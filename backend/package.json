@@ -15,7 +15,10 @@
     "migrate:user-portals": "node src/scripts/migrateUserPortals.js",
     "migrate:stock-ledger": "node src/scripts/migrateStockLedger.js",
     "migrate:product-images": "node src/scripts/migrateProductImages.js",
-    "stock-integrity": "node src/scripts/stockIntegrity.js"
+    "stock-integrity": "node src/scripts/stockIntegrity.js",
+    "stage-integrity": "node src/scripts/stageIntegrity.js",
+    "fg-integrity": "node src/scripts/fgIntegrity.js",
+    "seed:load": "node src/scripts/loadFactorySeed.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
