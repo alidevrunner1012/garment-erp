@@ -97,4 +97,17 @@ export const factoryMasterApi = {
   },
 };
 
+export const factoryCuttingApi = {
+  orders: (params) => factoryApi.get('/v1/factory/cutting/orders', { params }).then(({ data }) => data),
+  lays: (params) => factoryApi.get('/v1/factory/cutting/lays', { params }).then(({ data }) => data),
+  getLay: (id) => factoryApi.get(`/v1/factory/cutting/lays/${id}`).then(({ data }) => data),
+  bundles: (params) => factoryApi.get('/v1/factory/cutting/bundles', { params }).then(({ data }) => data),
+  getBundle: (id) => factoryApi.get(`/v1/factory/cutting/bundles/${id}`).then(({ data }) => data),
+  traceRoll: (id) => factoryApi.get(`/v1/factory/cutting/rolls/${id}/trace`).then(({ data }) => data),
+  cut: (payload, key) => factoryApi.post('/v1/factory/cutting/cut', payload, { headers: { 'Idempotency-Key': key } }).then(({ data }) => data),
+  rejectBundle: (id, payload, key) => factoryApi.post(`/v1/factory/cutting/bundles/${id}/reject`, payload, { headers: { 'Idempotency-Key': key } }).then(({ data }) => data),
+  challanPdf: (id) => factoryApi.get(`/v1/factory/cutting/lays/${id}/challan.pdf`, { responseType: 'blob' }),
+  bundleTicket: (id) => factoryApi.get(`/v1/factory/cutting/bundles/${id}/ticket.pdf`, { responseType: 'blob' }),
+};
+
 export default factoryApi;

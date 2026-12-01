@@ -39,7 +39,7 @@ const FactoryMaster = require('../modules/factory/models/FactoryMaster');
 const BuyerPO = require('../modules/factory/models/BuyerPO');
 const BOM = require('../modules/factory/models/BOM');
 const { createBuyer, createArticle, createFactoryMaster } = require('../modules/factory/services/masterService');
-const { createBuyerPO } = require('../modules/factory/services/poService');
+const { createBuyerPO, confirmBuyerPO } = require('../modules/factory/services/poService');
 const { createBOM } = require('../modules/factory/services/bomService');
 const { savePOPlan } = require('../modules/factory/services/planningService');
 const FabricLot = require('../modules/factory/models/FabricLot');
@@ -49,6 +49,7 @@ const Accessory = require('../modules/factory/models/Accessory');
 const { privateUploadDir } = require('../modules/shared/files');
 const {
   createFabricInward,
+  inspectFabricRoll,
   requestLabSample,
   decideLab,
   bulkReleaseLot,
@@ -225,6 +226,8 @@ const ensureFactoryDemoData = async ({ factoryUsers }) => {
     });
   }
   if (!po.planned_milestones) po = await savePOPlan({ poId: po._id, actorId: merchandiser._id });
+  const management = factoryUsers.find((user) => user.factory_roles.includes('management'));
+  if (po.status === 'DRAFT') po = await confirmBuyerPO({ poId: po._id, actorId: management._id });
   await ensureFactoryMaterialsDemoData({ factoryUsers, supplier, fabricQuality, article });
   return { buyer, article, po, bom };
 };
@@ -318,6 +321,15 @@ const ensureFactoryMaterialsDemoData = async ({ factoryUsers, supplier, fabricQu
   if (lab.status === 'REPORT_RECEIVED') lab = await decideLab({ labId: lab._id, status: 'QUALITY_REVIEW', actorId: quality._id });
   if (lab.status === 'QUALITY_REVIEW') lab = await decideLab({ labId: lab._id, status: 'APPROVED', reason: 'Seeded advisory meets specification', actorId: quality._id });
   if (!approvedLot.lot.bulk_released) await bulkReleaseLot({ lotId: approvedLot.lot._id, actorId: quality._id, reason: 'Seeded bulk release' });
+  if (approvedLot.roll.inspection_status !== 'APPROVED') {
+    await inspectFabricRoll({
+      rollId: approvedLot.roll._id,
+      points: [],
+      notes: 'Seeded Quality inspection',
+      shadeBand: approvedLot.roll.shade_band,
+      actorId: quality._id,
+    });
+  }
 
   let stock = await Accessory.findOne({ item_code: 'DEMO-ACC-F2' });
   if (!stock) {

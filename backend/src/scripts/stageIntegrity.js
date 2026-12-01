@@ -8,6 +8,7 @@ const uri = process.env.MONGODB_URI;
 
 const stageField = {
   CUT_OK: 'cut_ok',
+  CUT_REJ: 'cut_rej',
   STITCH_ISSUE: 'stitch_issued',
   STITCH_OK: 'stitch_ok',
   STITCH_REJ: 'stitch_rej',

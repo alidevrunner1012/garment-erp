@@ -11,7 +11,7 @@ const NAV_ITEMS = [
   { label: 'BOM & Planning', path: '/factory/planning', icon: ShoppingCart, role: 'merchandiser' },
   { label: 'Materials', path: '/factory/materials', icon: Warehouse, roles: ['store', 'quality', 'cutting', 'factory_admin', 'management'] },
   { label: 'Lab', path: '/factory/lab', icon: FlaskConical, roles: ['lab_coordinator', 'quality', 'factory_admin', 'management'] },
-  { label: 'Cutting', icon: Scissors, role: 'cutting' },
+  { label: 'Cutting', path: '/factory/cutting', icon: Scissors, role: 'cutting' },
   { label: 'Production', icon: Users, role: 'production' },
   { label: 'Packing', icon: PackageCheck, role: 'packing' },
   { label: 'Dispatch', icon: Truck, role: 'dispatch' },

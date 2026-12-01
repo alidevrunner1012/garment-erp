@@ -85,6 +85,24 @@ Source of truth for implementation progress.
 - The F2 browser test verifies role-specific navigation and the real `LAB_NOT_APPROVED` issue
   rejection, and inspects the seeded lab request history.
 
+## F3 - Cutting
+
+- Status: implemented for single-roll lays; focused API, F2/F3 Playwright, legacy, and
+  production-build checks pass. The full quick gate passed once (18 suites, 59 tests), but
+  later runs intermittently hit Mongo `audit_logs` catalog-change errors in existing M4/M11
+  tests; the affected M4 route suite passes when run alone. Cutting is permission-aware and
+  routed, with paginated/searchable orders, lays and
+  bundles, status filters, lay and bundle details/history, lab/Quality-gated roll use, PO-linked
+  fabric issue, BOM wastage comparison, quantity tolerance, automatic bundles, rejection
+  reclassification, and roll-to-bundle trace. Challan and Code128 ticket PDFs are verified for
+  valid PDF headers and document numbers. Demo seeding confirms the F1 PO through the PO service
+  and inspects the released roll through the Quality service.
+- NOT BUILT: multi-roll lays; the service deliberately accepts one issued roll per lay because
+  fabric consumption and return reconciliation do not yet allocate quantities across multiple
+  rolls.
+- NOT BUILT: a reusable marker catalogue/workflow; marker number, dimensions, ratio, and layers
+  are currently recorded directly on each lay because no marker entity or endpoint exists.
+
 ## M5-M8 - Production through dispatch
 
 - Status: backend core implementation complete; production-flow tests pass. Frontend workflow

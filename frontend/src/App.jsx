@@ -13,6 +13,7 @@ const FactoryDashboard = lazy(() => import('./pages/factory/FactoryDashboard'));
 const FactoryF1Workspace = lazy(() => import('./pages/factory/FactoryF1Workspace'));
 const FactoryMaterialsWorkspace = lazy(() => import('./pages/factory/FactoryMaterialsWorkspace'));
 const FactoryLabWorkspace = lazy(() => import('./pages/factory/FactoryLabWorkspace'));
+const FactoryCuttingWorkspace = lazy(() => import('./pages/factory/FactoryCuttingWorkspace'));
 const CustomerLogin = lazy(() => import('./pages/customer/CustomerLogin'));
 const CustomerResetPassword = lazy(() => import('./pages/customer/CustomerResetPassword'));
 const CustomerPortal = lazy(() => import('./pages/customer/CustomerPortal'));
@@ -78,6 +79,7 @@ export default function App() {
         <Route path="planning" element={<FactoryF1Workspace />} />
         <Route path="materials" element={<FactoryMaterialsWorkspace />} />
         <Route path="lab" element={<FactoryLabWorkspace />} />
+        <Route path="cutting" element={<FactoryCuttingWorkspace />} />
       </Route>
       <Route path="/customer/login" element={<CustomerLogin />} />
       <Route path="/customer/reset" element={<CustomerResetPassword />} />

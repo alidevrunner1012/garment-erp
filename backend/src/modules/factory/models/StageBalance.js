@@ -8,6 +8,7 @@ const stageBalanceSchema = new mongoose.Schema({
   size: { type: String, required: true },
   ordered: { type: Number, default: 0 },
   cut_ok: { type: Number, default: 0 },
+  cut_rej: { type: Number, default: 0 },
   stitch_issued: { type: Number, default: 0 },
   stitch_ok: { type: Number, default: 0 },
   stitch_rej: { type: Number, default: 0 },

@@ -24,7 +24,7 @@ export default function useIdempotentSubmit() {
       key.current = null;
       return result;
     } catch (error) {
-      if (error?.response?.status === 409 || error?.status === 409) setConflict(true);
+      if ((error?.response?.data?.code || error?.code) === 'VERSION_CONFLICT') setConflict(true);
       throw error;
     } finally {
       setPending(false);

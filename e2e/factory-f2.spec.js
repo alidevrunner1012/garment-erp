@@ -23,6 +23,9 @@ test('Factory F2 exposes materials to cutting and blocks fabric issue before lab
   const lot = page.getByLabel('Fabric lot');
   await expect.poll(async () => lot.locator('option').filter({ hasText: 'DEMO-LOT-LAB-F2' }).count()).toBe(1);
   await lot.selectOption(await lot.locator('option').filter({ hasText: 'DEMO-LOT-LAB-F2' }).getAttribute('value'));
+  const buyerPo = page.getByLabel('Buyer PO for trace');
+  await expect.poll(async () => buyerPo.locator('option').filter({ hasText: 'DEMO-BPO-F1' }).count()).toBe(1);
+  await buyerPo.selectOption(await buyerPo.locator('option').filter({ hasText: 'DEMO-BPO-F1' }).getAttribute('value'));
   const roll = page.getByLabel('Roll');
   await expect.poll(async () => roll.locator('option').filter({ hasText: 'DEMO-ROLL-LAB-F2' }).count()).toBe(1);
   await roll.selectOption(await roll.locator('option').filter({ hasText: 'DEMO-ROLL-LAB-F2' }).getAttribute('value'));

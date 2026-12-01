@@ -71,7 +71,7 @@ const moveStage = async ({
       { new: true, session },
     );
     // The eligibility checks above are the authoritative pre-check; the $expr additionally protects concurrent writes.
-    if (!updated) throw Object.assign(new Error('Stage balance changed during movement'), { statusCode: 409, code: 'CONFLICT' });
+    if (!updated) throw Object.assign(new Error('Stage balance changed during movement. Reload the latest version.'), { statusCode: 409, code: 'VERSION_CONFLICT' });
     await StageLedger.create([{
       po_item_id: poItemId,
       po_id: poId || balance.po_id,

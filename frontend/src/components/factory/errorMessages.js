@@ -6,10 +6,11 @@ const FACTORY_ERROR_MESSAGES = Object.freeze({
   FABRIC_SPEC_NOT_CONFIGURED: (response) => response?.message || 'Configure the fabric quality acceptance limits before inspection.',
   LAB_ADVISORY_NOT_MET: (response) => response?.message || 'The lab result does not meet the configured fabric-quality limits.',
   LAB_NOT_APPROVED: (response) => response?.message || 'The fabric lot must pass lab approval before this action.',
-  ROLL_NOT_APPROVED: 'The fabric roll must pass its configured four-point inspection before issue.',
+  ROLL_NOT_APPROVED: (response) => response?.message || 'The fabric roll must pass Quality inspection before cutting.',
+  PO_NOT_CONFIRMED: (response) => response?.message || 'Cutting requires a confirmed Buyer PO.',
   NOT_FOUND: 'The requested Factory record could not be found.',
   QTY_EXCEEDS_ELIGIBLE: (response) => {
-    if (/^Only .+ eligible, requested /.test(response?.message || '')) return response.message;
+    if (/^Only .+, requested /.test(response?.message || '')) return response.message;
     const eligible = response?.eligible ?? response?.details?.eligible;
     const requested = response?.requested ?? response?.details?.requested;
     if (Number.isFinite(Number(eligible)) && Number.isFinite(Number(requested))) {

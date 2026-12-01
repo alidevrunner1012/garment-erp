@@ -7,7 +7,7 @@ import QtyInput from '../../components/factory/QtyInput';
 import StatusBadge from '../../components/factory/StatusBadge';
 import useIdempotentSubmit from '../../components/factory/useIdempotentSubmit';
 import { factoryErrorMessage } from '../../components/factory/errorMessages';
-import factoryApi, { factoryMasterApi } from '../../services/factoryApi';
+import factoryApi, { factoryCuttingApi, factoryMasterApi } from '../../services/factoryApi';
 
 const PAGE_SIZE = 20;
 const toCm = (metres) => {
@@ -36,6 +36,7 @@ export default function FactoryMaterialsWorkspace() {
   const canManage = canStore;
   const [section, setSection] = useState('lots');
   const [references, setReferences] = useState({ suppliers: [], fabric_qualities: [], articles: [] });
+  const [cuttingOrders, setCuttingOrders] = useState([]);
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -60,18 +61,23 @@ export default function FactoryMaterialsWorkspace() {
   const [accessoryForm, setAccessoryForm] = useState({ item_code: '', name: '', unit_scale: '1', unit_name: 'piece', reorder_level_base: '0' });
   const [stockForm, setStockForm] = useState({ quantity: '', reason: '', department: 'cutting' });
   const [inspectionForm, setInspectionForm] = useState({ defectPoints: [''], notes: '', shadeBand: '' });
-  const [issueForm, setIssueForm] = useState({ lot_id: '', roll_id: '', quantity_m: '' });
+  const [issueForm, setIssueForm] = useState({ lot_id: '', roll_id: '', quantity_m: '', po_id: '' });
   const idempotent = useIdempotentSubmit();
 
   const loadReferences = useCallback(async () => {
     try {
-      const result = await factoryApi.get('/v1/factory/materials/references').then(({ data }) => data);
+      const [referenceResult, orderResult] = await Promise.all([
+        factoryApi.get('/v1/factory/materials/references').then(({ data }) => data),
+        canIssue ? factoryCuttingApi.orders({ page: 1, limit: 100 }) : Promise.resolve({ items: [] }),
+      ]);
+      const result = referenceResult;
       setReferences(result);
+      setCuttingOrders(orderResult.items);
       setSupplierId((current) => current || result.suppliers[0]?._id || '');
     } catch (requestError) {
       setError(factoryErrorMessage(requestError));
     }
-  }, []);
+  }, [canIssue]);
 
   const loadRows = useCallback(async (nextPage = 1) => {
     setLoading(true);
@@ -270,6 +276,7 @@ export default function FactoryMaterialsWorkspace() {
         lot_id: issueForm.lot_id,
         roll_id: issueForm.roll_id,
         quantity_base: toCm(issueForm.quantity_m),
+        po_id: issueForm.po_id || undefined,
       }, key));
       setNotice(`Fabric issue saved. Server reports ${metres(result.balance_base)} m remaining on the roll.`);
       setIssueForm((current) => ({ ...current, quantity_m: '' }));
@@ -283,7 +290,7 @@ export default function FactoryMaterialsWorkspace() {
 
   const openIssueForm = () => {
     idempotent.open();
-    setIssueForm({ lot_id: '', roll_id: '', quantity_m: '' });
+    setIssueForm({ lot_id: '', roll_id: '', quantity_m: '', po_id: '' });
   };
 
   const columns = useMemo(() => {
@@ -367,7 +374,8 @@ export default function FactoryMaterialsWorkspace() {
 
       {section === 'issue' && canIssue && (
         <form className="card mb-4 grid gap-3 md:grid-cols-4 md:items-end" onSubmit={submitFabricIssue}>
-          <label><span className="label">Fabric lot</span><select className="input-field" required value={issueForm.lot_id} onChange={(event) => setIssueForm({ lot_id: event.target.value, roll_id: '', quantity_m: '' })}><option value="">Select lot</option>{rows.map((lot) => <option key={lot._id} value={lot._id}>{lot.lot_no} · {lot.lab_status} · {metres(lot.balance_base)} m</option>)}</select></label>
+          <label><span className="label">Buyer PO for trace</span><select className="input-field" required value={issueForm.po_id} onChange={(event) => setIssueForm({ ...issueForm, po_id: event.target.value })}><option value="">Select confirmed PO</option>{cuttingOrders.map((po) => <option key={po._id} value={po._id}>{po.po_number} · {po.buyer_po_no}</option>)}</select></label>
+          <label><span className="label">Fabric lot</span><select className="input-field" required value={issueForm.lot_id} onChange={(event) => setIssueForm({ ...issueForm, lot_id: event.target.value, roll_id: '', quantity_m: '' })}><option value="">Select lot</option>{rows.map((lot) => <option key={lot._id} value={lot._id}>{lot.lot_no} · {lot.lab_status} · {metres(lot.balance_base)} m</option>)}</select></label>
           <label><span className="label">Roll</span><select className="input-field" required value={issueForm.roll_id} onChange={(event) => setIssueForm({ ...issueForm, roll_id: event.target.value })}><option value="">Select roll</option>{lotRolls.filter((roll) => String(roll.lot_id?._id || roll.lot_id) === issueForm.lot_id).map((roll) => <option key={roll._id} value={roll._id}>{roll.roll_id} · {roll.inspection_status} · {metres(roll.balance_base)} m</option>)}</select></label>
           <QtyInput label="Issue quantity" value={issueForm.quantity_m} onChange={(value) => setIssueForm({ ...issueForm, quantity_m: value })} min={0.01} step={0.01} unit="m" />
           <button className="btn-primary min-h-11" type="submit" disabled={busy || idempotent.pending}>Issue to cutting</button>

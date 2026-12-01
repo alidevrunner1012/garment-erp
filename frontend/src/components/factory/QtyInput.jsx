@@ -1,4 +1,4 @@
-export default function QtyInput({ label, value, onChange, min = 0, max, step = 1, unit, disabled = false }) {
+export default function QtyInput({ label, value, onChange, min = 0, max, step = 1, unit, disabled = false, required = false }) {
   return (
     <label className="block">
       {label && <span className="label">{label}</span>}
@@ -9,6 +9,7 @@ export default function QtyInput({ label, value, onChange, min = 0, max, step = 
           min={min}
           max={max}
           step={step}
+          required={required}
           value={value}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value === '' ? '' : Number(event.target.value))}
