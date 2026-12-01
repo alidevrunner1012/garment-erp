@@ -1,19 +1,19 @@
 # Local Completion Status
 
-Generated: 2026-12-01T08:32:24.007Z
+Generated: 2026-12-01T08:46:25.712Z
 
 ## Preflight
 
 - Local database: **mongod**, replica-set transaction abort: **verified**.
 - API: **OK**; readiness: **OK**.
-- API routes discovered from Express routers: **166** (warehouse 89, factory 50, customer 18, office 5).
+- API routes discovered from Express routers: **167** (warehouse 90, factory 50, customer 18, office 5).
 - Demo-tagged records: **1059**; source marker findings: **0**.
 
 ## Portal availability and login evidence
 
 | Portal | Flag | Login probe | API routes |
 |---|---|---|---:|
-| warehouse | enabled | OK (200) | 89 |
+| warehouse | enabled | OK (200) | 90 |
 | factory | enabled | OK (200) | 50 |
 | customer | enabled | OK (200) | 18 |
 | office | enabled | OK (200) | 5 |
@@ -22,12 +22,13 @@ Generated: 2026-12-01T08:32:24.007Z
 
 | Portal | Module | UI | API | Rules | E2E | Evidence |
 |---|---|---|---|---|---|---|
-| warehouse | W1 Over-pick and backorders | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/picker/PickEntry.jsx; backend/tests/characterization/legacy.behavior.test.js; 89 routes |
-| warehouse | W2 Picker auto-completion | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/picker/PickEntry.jsx; backend/tests/characterization/legacy.behavior.test.js; 89 routes |
-| warehouse | W3 Gate verification | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/admin/GateVerification.jsx; backend/tests/characterization/legacy.behavior.test.js; 89 routes |
-| warehouse | W4 Product photos and lightbox | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/admin/ProductPhotoManager.jsx; backend/tests/warehouse/enhancements.test.js; 89 routes |
-| warehouse | W5 Salesman catalogue | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/salesman/Catalogue.jsx; backend/tests/m12/customer.test.js; 89 routes |
-| warehouse | W6 Stock reconciliation | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/reconciliation/ReconciliationWorkspace.jsx; backend/tests/warehouse/enhancements.test.js; 89 routes |
+| warehouse | W1 Over-pick and backorders | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/picker/PickEntry.jsx; backend/tests/characterization/legacy.behavior.test.js; 90 routes |
+| warehouse | W2 Picker auto-completion | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/picker/PickEntry.jsx; backend/tests/characterization/legacy.behavior.test.js; 90 routes |
+| warehouse | W3 Gate verification | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/admin/GateVerification.jsx; backend/tests/characterization/legacy.behavior.test.js; 90 routes |
+| warehouse | W4 Product photos and lightbox | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/admin/ProductPhotoManager.jsx; backend/tests/warehouse/enhancements.test.js; 90 routes |
+| warehouse | W5 Salesman catalogue | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/salesman/Catalogue.jsx; backend/tests/m12/customer.test.js; 90 routes |
+| warehouse | W6 Stock reconciliation | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/reconciliation/ReconciliationWorkspace.jsx; backend/tests/warehouse/enhancements.test.js; 90 routes |
+| warehouse | W7 Warehouse shipments | PARTIAL | PARTIAL | PARTIAL | PARTIAL | frontend/src/pages/admin/WarehouseShipments.jsx; backend/tests/warehouse/customer-shipments.test.js; 90 routes |
 | factory | F1 Masters, buyer PO and planning | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/factory/FactoryShell.jsx; backend/tests/m3/po.test.js; 50 routes |
 | factory | F2 Fabric, lab and accessories | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/factory/FactoryShell.jsx; backend/tests/m4/materials.test.js; 50 routes |
 | factory | F3 Cutting and bundles | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/factory/FactoryShell.jsx; backend/tests/m5-m8/flow.test.js; 50 routes |
@@ -56,16 +57,9 @@ Generated: 2026-12-01T08:32:24.007Z
 
 ## Gaps requiring follow-up
 
-- Authenticated GET probes: 54/54 passed; parameterized detail routes require record-specific probes.
-- Browser coverage exercises landing/status and local controls, customer catalogue privacy, manager review of pending customer registrations, and Factory/Office overview loading; full role workflows and parameterized detail routes remain unverified.
+- Authenticated GET probes: 55/55 passed; parameterized detail routes require record-specific probes.
+- Browser coverage exercises landing/status and local controls, customer catalogue privacy, manager review of pending customer registrations, shipment quantity rejection, and Factory/Office overview loading; full role workflows and parameterized detail routes remain unverified.
 - The local demo seeder is idempotent; an explicit reset removed only demo-tagged records, preserved all non-demo collection counts, and reseeded successfully. The outbox/control panel have browser coverage.
 - Production readiness is outside this local-only audit scope.
 
 Full machine-readable report: [check-report.json](../.local/check-report.json).
-
-## Factory and Customer slice status
-
-- Current portal status: Factory **available**; Customer **available**.
-- Current activation: 0/13 modules ACTIVE, 13 PARTIAL; 54 endpoints have no screen and 8 menu controls are placeholders.
-- Status indicates minimum setup/login prerequisites only; it is not a claim that all module workflows are complete.
-- Detailed endpoint, route, empty-state, and eight-point evidence is in [GAP_FACTORY_CUSTOMER.md](./GAP_FACTORY_CUSTOMER.md).

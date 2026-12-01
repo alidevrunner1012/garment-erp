@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { X } from 'lucide-react';
 import {
   LayoutDashboard, Package, Layers, BarChart3, AlertTriangle, Users, Image,
-  MapPin, ClipboardCheck, ShoppingCart, History, ListTodo, ClipboardList, FileText, LogOut, Warehouse, PackagePlus, ScanSearch, ScrollText,
+  MapPin, ClipboardCheck, ShoppingCart, History, ListTodo, ClipboardList, FileText, LogOut, Warehouse, PackagePlus, ScanSearch, ScrollText, Truck,
 } from 'lucide-react';
 
 const NAV = {
@@ -21,6 +21,7 @@ const NAV = {
     { to: '/admin/racks', label: 'Rack Master', icon: MapPin },
     { to: '/admin/users', label: 'Users', icon: Users },
     { to: '/admin/customer-accounts', label: 'Customer Accounts', icon: Users },
+    { to: '/admin/shipments', label: 'Shipments', icon: Truck },
   ],
   manager: [
     { to: '/manager', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -31,6 +32,7 @@ const NAV = {
     { to: '/manager/shortages', label: 'Shortages', icon: AlertTriangle },
     { to: '/manager/reports', label: 'Reports', icon: FileText },
     { to: '/manager/customer-accounts', label: 'Customer Accounts', icon: Users },
+    { to: '/manager/shipments', label: 'Shipments', icon: Truck },
   ],
   salesman: [
     { to: '/salesman', label: 'Dashboard', icon: LayoutDashboard, end: true },

@@ -21,6 +21,7 @@ const StockView = lazy(() => import('./pages/admin/StockView'));
 const ShortageDashboard = lazy(() => import('./pages/admin/ShortageDashboard'));
 const UserManagement = lazy(() => import('./pages/admin/UserManagement'));
 const CustomerAccounts = lazy(() => import('./pages/admin/CustomerAccounts'));
+const WarehouseShipments = lazy(() => import('./pages/admin/WarehouseShipments'));
 const RackManagement = lazy(() => import('./pages/admin/RackManagement'));
 const GateVerification = lazy(() => import('./pages/admin/GateVerification'));
 const StockIn = lazy(() => import('./pages/admin/StockIn'));
@@ -91,6 +92,7 @@ export default function App() {
         <Route path="shortages" element={<ShortageDashboard />} />
         <Route path="users" element={<UserManagement />} />
         <Route path="customer-accounts" element={<CustomerAccounts />} />
+        <Route path="shipments" element={<WarehouseShipments />} />
         <Route path="racks" element={<RackManagement />} />
         <Route path="reconciliations" element={<ReconciliationList />} />
         <Route path="reconciliations/:id" element={<ReconciliationWorkspace />} />
@@ -102,6 +104,7 @@ export default function App() {
         <Route index element={<ManagerDashboard />} />
         <Route path="reports" element={<Reports />} />
         <Route path="customer-accounts" element={<CustomerAccounts />} />
+        <Route path="shipments" element={<WarehouseShipments />} />
         <Route path="orders" element={<OrderHistory />} />
         <Route path="shortages" element={<ShortageDashboard />} />
         <Route path="stock" element={<StockView />} />

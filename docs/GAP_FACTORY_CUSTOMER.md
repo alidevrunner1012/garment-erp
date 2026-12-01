@@ -1,6 +1,6 @@
 # Factory and Customer portal gap inventory
 
-Generated: 2026-12-01T08:32:47.581Z
+Generated: 2026-12-01T08:41:26.450Z
 
 ## Step 0 diagnosis
 
@@ -17,7 +17,7 @@ minimum portal prerequisites and successful logins, not completion of the full F
 
 ## Express endpoint to screen map
 
-Inventory comes from mounted Express routers at runtime. Factory, Customer, and Warehouse shipment add-on endpoints: **71**; endpoint paths with no matching frontend screen: **54**.
+Inventory comes from mounted Express routers at runtime. Factory, Customer, and Warehouse shipment add-on endpoints: **72**; endpoint paths with no matching frontend screen: **51**.
 
 | Scope | Method | Endpoint | Frontend screen calling it |
 | --- | --- | --- | --- |
@@ -89,9 +89,10 @@ Inventory comes from mounted Express routers at runtime. Factory, Customer, and 
 | Factory | GET | /api/v1/factory/pos/:id/tracking | **NONE** |
 | Factory | GET | /api/v1/factory/reports/pipeline | **NONE** |
 | Factory | GET | /api/v1/factory/reports/registry | **NONE** |
-| Warehouse shipment add-on | GET | /api/v1/warehouse/shipments | **NONE** |
-| Warehouse shipment add-on | POST | /api/v1/warehouse/shipments | **NONE** |
-| Warehouse shipment add-on | PATCH | /api/v1/warehouse/shipments/:id/status | **NONE** |
+| Warehouse shipment add-on | GET | /api/v1/warehouse/shipments | frontend/src/pages/admin/WarehouseShipments.jsx |
+| Warehouse shipment add-on | POST | /api/v1/warehouse/shipments | frontend/src/pages/admin/WarehouseShipments.jsx |
+| Warehouse shipment add-on | PATCH | /api/v1/warehouse/shipments/:id/status | frontend/src/pages/admin/WarehouseShipments.jsx |
+| Warehouse shipment add-on | GET | /api/v1/warehouse/shipments/eligible-orders | frontend/src/pages/admin/WarehouseShipments.jsx |
 
 ## React routes and menu controls
 
@@ -136,7 +137,7 @@ Read-only probes use the live local API and demo accounts. `UNKNOWN` means the p
 | Customer Requests staff queue (API-only; no screen) | 0 | EMPTY | No frontend screen; API returns an empty list | 200 |
 | Customer Shop catalogue | 20 | HAS DATA | Saleable stock is not configured | 200 |
 | Customer My requests | 0 | EMPTY | No order requests | 200 |
-| Warehouse shipments (API-only; no screen) | 0 | EMPTY | No frontend screen; API returns an empty list | 200 |
+| Warehouse shipments | 0 | EMPTY | No shipments yet. | 200 |
 
 ## Eight-point module activation score
 
@@ -154,7 +155,7 @@ A module is ACTIVE only at 8/8. `GAP` means the criterion is not fully evidenced
 | F7 | Accounts, costing and reports | GAP | GAP | GAP | GAP | GAP | GAP | GAP | GAP | 0/8 | PARTIAL |
 | F8 | Departments and dashboard | GAP | GAP | GAP | GAP | GAP | GAP | GAP | GAP | 0/8 | PARTIAL |
 | C1 | Customer account registration and approval | PASS | PASS | GAP | GAP | PASS | PASS | GAP | PASS | 5/8 | PARTIAL |
-| C2 | Warehouse shipments | GAP | GAP | GAP | GAP | GAP | GAP | GAP | GAP | 0/8 | PARTIAL |
+| C2 | Warehouse shipments | PASS | PASS | GAP | PASS | PASS | PASS | GAP | PASS | 6/8 | PARTIAL |
 | C3 | Customer order and shipment tracking | PASS | GAP | GAP | GAP | GAP | GAP | GAP | GAP | 1/8 | PARTIAL |
 | C4 | Customer experience and catalogue | PASS | GAP | GAP | GAP | GAP | PASS | PASS | PASS | 4/8 | PARTIAL |
 | C5 | Privacy and safety | GAP | GAP | GAP | GAP | GAP | GAP | GAP | GAP | 0/8 | PARTIAL |

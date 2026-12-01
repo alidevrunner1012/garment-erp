@@ -11,16 +11,17 @@ Source of truth for implementation progress.
   counts, and reseeded successfully. The local email outbox and control-panel UI have browser
   coverage; the production build now excludes the local-only panel implementation.
 - L1 truth audit: in progress. `npm run check` writes `.local/check-report.json` and
-  `docs/LOCAL_STATUS.md`; the latest quick gate passed 45 backend tests and stock, stage,
-  and finished-goods integrity checks. The audit remains incomplete because workflow-level E2E
-  and parameterized detail-route coverage are still missing.
+  `docs/LOCAL_STATUS.md`; the latest quick gate passed 47 backend tests, the boundary check,
+  and production build. The audit remains incomplete because workflow-level E2E and
+  parameterized detail-route coverage are still missing.
 - L2 portal enablement: in progress. Local seed enables all flags; public portal status now
   distinguishes available, setup-required, maintenance, and not-enabled based on database and
   required account/data probes. The dev-only local control panel and outbox have been added.
 - L3 feature completion: in progress. Customer registration, password reset, and account review are
   implemented; admins assign account owners, assigned salesmen can approve, and managers are read-only.
-  Order confirmation/tracking and the full Factory workflows remain incomplete. Local status emails
-  are written to the development outbox; Office write endpoints were removed to enforce GET-only
+  Warehouse admins/managers can create shipments from picked quantities and advance shipment status;
+  customer order confirmation/tracking and the full Factory workflows remain incomplete. Local status
+  emails are written to the development outbox; Office write endpoints were removed to enforce GET-only
   access. See [GAP_FACTORY_CUSTOMER.md](./GAP_FACTORY_CUSTOMER.md).
 - L4 demo data: partial. The idempotent local seed currently creates 40 styles, 300 SKUs,
   generated photos, racks, warehouse/factory users, priced and unpriced customer accounts, a
@@ -28,9 +29,9 @@ Source of truth for implementation progress.
   and 30-day activity datasets remain.
 - L5 hand-test guide: [LOCAL_GUIDE.md](./LOCAL_GUIDE.md) created; manual checks have not all
   been executed.
-- L6 final verification/handover: in progress. The five current browser smoke tests pass and
-  integrity checks report zero drift; 17 modules still lack module-level E2E coverage and the
-  full audit remains nonzero. See [HANDOVER.md](./HANDOVER.md); the local stack is running.
+- L6 final verification/handover: in progress. The six current browser smoke tests and quick
+  verification gate pass; the full audit remains nonzero because module-level workflow coverage
+  is incomplete. See [HANDOVER.md](./HANDOVER.md); the local stack is running.
 
 ## M0 - Audit and safety net
 
@@ -81,6 +82,14 @@ Source of truth for implementation progress.
 
 - Status: registration, approval, reset, and catalogue foundation complete; confirmation and
   shipment tracking workflows remain incomplete.
+
+## C2 - Warehouse shipments
+
+- Status: implemented for warehouse admins/managers. Creation is limited to picked quantities,
+  retries are idempotent, transitions are validated and audited, and the shipment screen supports
+  creation, listing, and delivery-status updates. Backend and browser tests cover authorization,
+  conflicts, status transitions, and the over-picked-quantity rejection. Demo shipment lifecycle
+  data and shared rule-to-message handling remain open.
 
 ## M13 - Office portal
 

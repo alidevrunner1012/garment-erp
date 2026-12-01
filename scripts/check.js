@@ -127,6 +127,7 @@ const MODULES = {
     ['W4 Product photos and lightbox', 'frontend/src/pages/admin/ProductPhotoManager.jsx', 'backend/tests/warehouse/enhancements.test.js'],
     ['W5 Salesman catalogue', 'frontend/src/pages/salesman/Catalogue.jsx', 'backend/tests/m12/customer.test.js'],
     ['W6 Stock reconciliation', 'frontend/src/pages/reconciliation/ReconciliationWorkspace.jsx', 'backend/tests/warehouse/enhancements.test.js'],
+    ['W7 Warehouse shipments', 'frontend/src/pages/admin/WarehouseShipments.jsx', 'backend/tests/warehouse/customer-shipments.test.js'],
   ],
   factory: [
     ['F1 Masters, buyer PO and planning', 'frontend/src/pages/factory/FactoryShell.jsx', 'backend/tests/m3/po.test.js'],
@@ -154,6 +155,7 @@ const MODULES = {
 
 const E2E_EVIDENCE = {
   'Factory RBAC and dashboards': 'factory and office demo sessions load their read-only overview pages',
+  'W7 Warehouse shipments': 'warehouse manager cannot submit a shipment above the picked quantity',
   'Registration and account approval': 'warehouse manager can review pending customer portal registrations',
   'Catalogue and saleable stock': 'customer demo sessions show only permitted prices and load saleable products',
   'Tracking and customer privacy': 'customer demo sessions show only permitted prices and load saleable products',
@@ -311,8 +313,12 @@ const main = async () => {
     output: [bundledDevPanel ? 'Dev-only control panel found in production assets.' : 'Dev-only control panel is absent from production assets.'],
   });
   const sourceFindings = scanSource();
-  const e2eSource = fs.existsSync(path.join(root, 'e2e', 'landing.spec.js'))
-    ? fs.readFileSync(path.join(root, 'e2e', 'landing.spec.js'), 'utf8')
+  const e2eDir = path.join(root, 'e2e');
+  const e2eSource = fs.existsSync(e2eDir)
+    ? fs.readdirSync(e2eDir)
+      .filter((name) => name.endsWith('.spec.js'))
+      .map((name) => fs.readFileSync(path.join(e2eDir, name), 'utf8'))
+      .join('\n')
     : '';
   const enabled = portalResponse.body?.portals || {};
   const apiCounts = Object.fromEntries(Object.keys(MODULES).map((portal) => [
@@ -410,12 +416,11 @@ const main = async () => {
     '## Gaps requiring follow-up',
     '',
     `- Authenticated GET probes: ${authenticatedGetChecks.length - authenticatedGetChecks.filter((check) => !check.ok).length}/${authenticatedGetChecks.length} passed; parameterized detail routes require record-specific probes.`,
-    '- Browser coverage exercises landing/status and local controls, customer catalogue privacy, manager review of pending customer registrations, and Factory/Office overview loading; full role workflows and parameterized detail routes remain unverified.',
+    '- Browser coverage exercises landing/status and local controls, customer catalogue privacy, manager review of pending customer registrations, shipment quantity rejection, and Factory/Office overview loading; full role workflows and parameterized detail routes remain unverified.',
     '- The local demo seeder is idempotent; an explicit reset removed only demo-tagged records, preserved all non-demo collection counts, and reseeded successfully. The outbox/control panel have browser coverage.',
     '- Production readiness is outside this local-only audit scope.',
     '',
     `Full machine-readable report: [check-report.json](../.local/check-report.json).`,
-    '',
   ];
   fs.writeFileSync(statusPath, `${lines.join('\n')}\n`);
   console.log(`\nWrote ${path.relative(root, reportPath)} and ${path.relative(root, statusPath)}.`);

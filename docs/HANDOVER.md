@@ -13,26 +13,27 @@
 
 ## Verification
 
-- Backend: 45 tests pass across 12 suites.
-- Browser smoke tests: 5/5 pass.
+- Backend: 47 tests pass across 13 suites.
+- Browser smoke tests: 6/6 pass, including the shipment over-picked-quantity rejection.
 - Authenticated GET probes: 53/53 pass.
 - Stock, stage, and finished-goods integrity checks report zero drift.
 - Production build excludes the local-only control-panel implementation.
 - `npm run gaps` reaches the local API and writes a live Factory/Customer endpoint-to-screen
-  inventory. Current snapshot: 0/13 modules ACTIVE; the C1 account-approval slice is 5/8, and
-  Factory navigation still has inert buttons. Portal status `available` means prerequisites
-  pass, not that modules are production-ready.
-- `npm run check` still exits nonzero intentionally: 17 of 22 audited modules lack
+  inventory. Current snapshot: 72 endpoints, 51 unmatched paths, 0/13 modules ACTIVE; C1 is 5/8,
+  C2 Warehouse shipments is 6/8, and Factory navigation still has inert buttons. Portal status
+  `available` means prerequisites pass, not that modules are production-ready.
+- `npm run check` still exits nonzero intentionally: 17 of 23 audited modules lack
   module-level E2E coverage. See [LOCAL_STATUS.md](./LOCAL_STATUS.md) for the matrix and
   machine-readable report.
 
 ## Next implementation priorities
 
-1. Connect the Factory navigation to working purchase-order, materials, production, QC,
-   packing, dispatch, and costing screens.
-2. Complete customer request confirmation and shipment lifecycle/tracking.
-3. Implement and reconcile warehouse GRN and dispatch workflows.
-4. Finish Office reports/activity views and add role-specific browser golden paths.
+1. Complete customer request confirmation and customer shipment tracking; add shipment lifecycle
+   demo data and shared rule-to-message handling.
+2. Connect Factory navigation to working purchase-order, materials, production, QC, packing,
+   dispatch, and costing screens.
+3. Implement and reconcile warehouse GRN and broader dispatch workflows.
+4. Finish Office reports/activity views and add remaining role-specific browser golden paths.
 5. Execute the manual checks in [LOCAL_GUIDE.md](./LOCAL_GUIDE.md), then refresh this handover.
 
 This is a local development handover, not a production deployment approval. Production
