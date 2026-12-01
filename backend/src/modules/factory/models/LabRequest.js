@@ -2,8 +2,9 @@ const mongoose = require('mongoose');
 
 const labRequestSchema = new mongoose.Schema({
   lot_id: { type: mongoose.Schema.Types.ObjectId, ref: 'FacFabricLot', required: true, index: true },
-  article_id: { type: mongoose.Schema.Types.ObjectId, required: true },
-  lab_id: { type: mongoose.Schema.Types.ObjectId, required: true },
+  roll_id: { type: mongoose.Schema.Types.ObjectId, ref: 'FacFabricRoll', default: null, index: true },
+  article_id: { type: mongoose.Schema.Types.ObjectId, ref: 'FacArticle', required: true },
+  lab_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   sample_quantity_base: { type: Number, required: true, min: 0 },
   submission_date: { type: String, default: null },
   report_date: { type: String, default: null },
@@ -17,6 +18,7 @@ const labRequestSchema = new mongoose.Schema({
     light: { type: Number, default: null },
     gsm_actual: { type: Number, default: null },
   },
+  advisory: { type: String, enum: ['MEETS', 'DOES_NOT_MEET', 'INCOMPLETE', 'NOT_CONFIGURED'], default: 'NOT_CONFIGURED' },
   file_id: { type: mongoose.Schema.Types.ObjectId, default: null },
   status: { type: String, enum: ['ARRIVED', 'INWARD_ENTERED', 'SAMPLE_REQUESTED', 'SUBMITTED', 'REPORT_RECEIVED', 'QUALITY_REVIEW', 'APPROVED', 'REJECTED', 'RETEST'], default: 'ARRIVED', index: true },
   approval_history: [{

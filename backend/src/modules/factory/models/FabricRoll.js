@@ -11,6 +11,10 @@ const fabricRollSchema = new mongoose.Schema({
   gsm: { type: Number, required: true, min: 0 },
   shade_band: { type: String, trim: true, default: '' },
   inspection_status: { type: String, enum: ['APPROVED', 'REJECTED', 'HOLD'], default: 'HOLD', index: true },
+  inspection_points: { type: [Number], default: [] },
+  inspection_area_sqyd: { type: Number, default: null, min: 0 },
+  inspection_points_per_100_sqyd: { type: Number, default: null, min: 0 },
+  inspection_notes: { type: String, trim: true, default: '' },
   is_deleted: { type: Boolean, default: false },
   created_by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { collection: 'fac_fabric_rolls', timestamps: true, optimisticConcurrency: true });

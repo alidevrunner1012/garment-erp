@@ -152,8 +152,20 @@ describe('M4 fabric gate', () => {
       balance_base: 5000,
       created_by: actor._id,
     });
+    const roll = await FabricRoll.create({
+      roll_id: 'ROLL-3',
+      supplier_roll_no: 'S3',
+      lot_id: lot._id,
+      supplier_id: lot.supplier_id,
+      quantity_base: 5000,
+      balance_base: 5000,
+      width_cm: 150,
+      gsm: 180,
+      created_by: actor._id,
+    });
     const lab = await requestLabSample({
       lotId: lot._id,
+      rollId: roll._id,
       articleId: new mongoose.Types.ObjectId(),
       labId: new mongoose.Types.ObjectId(),
       quantityBase: 2000,
@@ -162,5 +174,6 @@ describe('M4 fabric gate', () => {
     expect(lab.status).toBe('SAMPLE_REQUESTED');
     const updated = await FabricLot.findById(lot._id);
     expect(updated.balance_base).toBe(3000);
+    expect((await FabricRoll.findById(roll._id)).balance_base).toBe(3000);
   });
 });

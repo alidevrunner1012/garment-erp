@@ -9,8 +9,8 @@ const NAV_ITEMS = [
   { label: 'Masters', path: '/factory/masters', icon: Factory, role: 'merchandiser' },
   { label: 'Buyer PO', path: '/factory/buyer-po', icon: ShoppingCart, role: 'merchandiser' },
   { label: 'BOM & Planning', path: '/factory/planning', icon: ShoppingCart, role: 'merchandiser' },
-  { label: 'Materials', icon: Warehouse, role: 'store' },
-  { label: 'Lab', icon: FlaskConical, role: 'lab_coordinator' },
+  { label: 'Materials', path: '/factory/materials', icon: Warehouse, roles: ['store', 'quality', 'cutting', 'factory_admin', 'management'] },
+  { label: 'Lab', path: '/factory/lab', icon: FlaskConical, roles: ['lab_coordinator', 'quality', 'factory_admin', 'management'] },
   { label: 'Cutting', icon: Scissors, role: 'cutting' },
   { label: 'Production', icon: Users, role: 'production' },
   { label: 'Packing', icon: PackageCheck, role: 'packing' },
@@ -44,8 +44,9 @@ export default function FactoryShell() {
 
   const roles = user?.factory_roles || [];
   const navItems = useMemo(() => NAV_ITEMS.filter((item) => {
-    if (!item.role) return true;
-    return roles.includes(item.role) || roles.includes('factory_admin') || roles.includes('management');
+    const allowedRoles = item.roles || (item.role ? [item.role] : []);
+    if (!allowedRoles.length) return true;
+    return allowedRoles.some((role) => roles.includes(role)) || roles.includes('factory_admin') || roles.includes('management');
   }), [roles]);
 
   const logout = () => {

@@ -75,7 +75,15 @@ Source of truth for implementation progress.
 
 ## M4 - Fabric, lab and accessories
 
-- Status: complete; M4 gate passed.
+- Status: implemented; F2 focused API, quick, legacy, and Playwright gates passed.
+- Factory Materials and Lab are routed, permission-aware workspaces backed by paginated APIs.
+  Fabric inward, roll inspection/shade grouping, lab sampling/report/advisory/Quality review,
+  explicit bulk release, signed PDF viewing, supplier fabric ledger, and accessory
+  inward/issue/return/low-stock workflows use transactional service operations and append-only
+  movement/audit history. Cutting can see Materials for fabric issue; Lab coordinators cannot
+  approve or release; Quality can review, decide, and release.
+- The F2 browser test verifies role-specific navigation and the real `LAB_NOT_APPROVED` issue
+  rejection, and inspects the seeded lab request history.
 
 ## M5-M8 - Production through dispatch
 

@@ -66,6 +66,35 @@ export const factoryMasterApi = {
     deadlineWidgets: () => factoryApi.get('/v1/factory/planning/deadline-widgets').then(({ data }) => data),
     funnel: (poId) => factoryApi.get(`/v1/factory/planning/funnel/${poId}`).then(({ data }) => data.funnel),
   },
+  materials: {
+    references: () => factoryApi.get('/v1/factory/materials/references').then(({ data }) => data),
+    lots: (params) => factoryApi.get('/v1/factory/materials/lots', { params }).then(({ data }) => data),
+    rolls: (params) => factoryApi.get('/v1/factory/materials/rolls', { params }).then(({ data }) => data),
+    accessories: (params) => factoryApi.get('/v1/factory/materials/accessories', { params }).then(({ data }) => data),
+    movements: (params) => factoryApi.get('/v1/factory/materials/movements', { params }).then(({ data }) => data),
+    accessoryMovements: (params) => factoryApi.get('/v1/factory/materials/accessories/movements', { params }).then(({ data }) => data),
+    supplierLedger: (supplierId, params) => factoryApi.get(`/v1/factory/materials/suppliers/${supplierId}/fabric-ledger`, { params }).then(({ data }) => data),
+    createInward: (payload, key) => factoryApi.post('/v1/factory/materials/inward', payload, { headers: { 'Idempotency-Key': key } }).then(({ data }) => data),
+    inspectRoll: (id, payload) => factoryApi.patch(`/v1/factory/materials/rolls/${id}/inspection`, payload).then(({ data }) => data.roll),
+    issueFabric: (payload, key) => factoryApi.post('/v1/factory/materials/cutting/issues', payload, { headers: { 'Idempotency-Key': key } }).then(({ data }) => data),
+    createAccessory: (payload) => factoryApi.post('/v1/factory/materials/accessories', payload).then(({ data }) => data.accessory),
+    receiveAccessory: (id, payload, key) => factoryApi.post(`/v1/factory/materials/accessories/${id}/inward`, payload, { headers: { 'Idempotency-Key': key } }).then(({ data }) => data),
+    issueAccessory: (payload, key) => factoryApi.post('/v1/factory/materials/accessories/issues', payload, { headers: { 'Idempotency-Key': key } }).then(({ data }) => data),
+    returnAccessory: (id, payload, key) => factoryApi.post(`/v1/factory/materials/accessories/${id}/returns`, payload, { headers: { 'Idempotency-Key': key } }).then(({ data }) => data),
+  },
+  laboratory: {
+    list: (params) => factoryApi.get('/v1/factory/materials/labs', { params }).then(({ data }) => data),
+    get: (id) => factoryApi.get(`/v1/factory/materials/labs/${id}`).then(({ data }) => data.lab),
+    requestSample: (lotId, payload, key) => factoryApi.post(`/v1/factory/materials/labs/${lotId}/sample`, payload, { headers: { 'Idempotency-Key': key } }).then(({ data }) => data),
+    transition: (id, payload) => factoryApi.post(`/v1/factory/materials/labs/${id}/decision`, payload).then(({ data }) => data.lab),
+    release: (lotId, payload) => factoryApi.post(`/v1/factory/materials/lots/${lotId}/release`, payload).then(({ data }) => data.lot),
+    uploadReport: (id, file) => {
+      const form = new FormData();
+      form.append('file', file);
+      return factoryApi.post(`/v1/factory/materials/labs/${id}/report-file`, form, { headers: { 'Content-Type': 'multipart/form-data' } }).then(({ data }) => data);
+    },
+    signedReportUrl: (id) => factoryApi.get(`/v1/factory/materials/files/${id}/signed-url`).then(({ data }) => data),
+  },
 };
 
 export default factoryApi;

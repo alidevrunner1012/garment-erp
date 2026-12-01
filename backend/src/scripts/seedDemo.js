@@ -1,6 +1,8 @@
-require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 const mongoose = require('mongoose');
 const crypto = require('crypto');
+const fs = require('fs/promises');
 const sharp = require('sharp');
 const { parseLocalMongoUri } = require('../../../scripts/localConfig');
 
@@ -40,6 +42,19 @@ const { createBuyer, createArticle, createFactoryMaster } = require('../modules/
 const { createBuyerPO } = require('../modules/factory/services/poService');
 const { createBOM } = require('../modules/factory/services/bomService');
 const { savePOPlan } = require('../modules/factory/services/planningService');
+const FabricLot = require('../modules/factory/models/FabricLot');
+const FabricRoll = require('../modules/factory/models/FabricRoll');
+const LabRequest = require('../modules/factory/models/LabRequest');
+const Accessory = require('../modules/factory/models/Accessory');
+const { privateUploadDir } = require('../modules/shared/files');
+const {
+  createFabricInward,
+  requestLabSample,
+  decideLab,
+  bulkReleaseLot,
+  createAccessory,
+  receiveAccessory,
+} = require('../modules/factory/services/materialsService');
 
 const assertLocalReplicaSet = async () => {
   if (process.env.NODE_ENV === 'production') throw new Error('Demo seeding is refused in production');
@@ -60,6 +75,11 @@ const resetDemoData = async () => {
   const images = await mongoose.connection.db.collection('productimages')
     .find({ is_demo: true }, { projection: { storage_key: 1 } }).toArray();
   for (const image of images) await localStorage.remove(image.storage_key).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  const files = await mongoose.connection.db.collection('fac_files')
+    .find({ is_demo: true }, { projection: { storage_key: 1 } }).toArray();
+  for (const file of files) await fs.unlink(path.join(privateUploadDir(), path.basename(file.storage_key))).catch((error) => {
     if (error.code !== 'ENOENT') throw error;
   });
   const collections = await mongoose.connection.db.listCollections().toArray();
@@ -144,9 +164,21 @@ const ensureFactoryDemoData = async ({ factoryUsers }) => {
   };
   const colour = await ensureMaster('colour', 'DEMO-NAVY-F1', 'Demo Navy');
   const sizeSet = await ensureMaster('size_set', 'DEMO-SIZES-F1', 'Demo Core Sizes', { sizes: ['M', 'L'] });
-  const fabricQuality = await ensureMaster('fabric_quality', 'DEMO-COTTON-F1', 'Demo Cotton');
+  const fabricQuality = await ensureMaster('fabric_quality', 'DEMO-COTTON-F1', 'Demo Cotton', {
+    inspection_max_points_per_100_sqyd: 40,
+    lab_limits: {
+      shrinkage_warp_percent: { min: 0, max: 3 },
+      shrinkage_weft_percent: { min: 0, max: 3 },
+      wash_fastness: { min: 4, max: 5 },
+      rubbing_dry: { min: 4, max: 5 },
+      rubbing_wet: { min: 3, max: 5 },
+      perspiration: { min: 4, max: 5 },
+      light: { min: 4, max: 8 },
+      gsm_actual: { min: 170, max: 190 },
+    },
+  });
   const accessory = await ensureMaster('accessory', 'DEMO-BUTTON-F1', 'Demo Button');
-  await ensureMaster('supplier', 'DEMO-SUPPLIER-F1', 'GIE Demo Supplier');
+  const supplier = await ensureMaster('supplier', 'DEMO-SUPPLIER-F1', 'GIE Demo Supplier');
   await ensureMaster('unit', 'DEMO-UNIT-F1', 'Pieces', { base_unit: 'piece' });
   await ensureMaster('stitching_line', 'DEMO-LINE-F1', 'Demo Line');
   await ensureMaster('worker', 'DEMO-WORKER-F1', 'Demo Worker');
@@ -193,7 +225,115 @@ const ensureFactoryDemoData = async ({ factoryUsers }) => {
     });
   }
   if (!po.planned_milestones) po = await savePOPlan({ poId: po._id, actorId: merchandiser._id });
+  await ensureFactoryMaterialsDemoData({ factoryUsers, supplier, fabricQuality, article });
   return { buyer, article, po, bom };
+};
+
+const ensureFactoryMaterialsDemoData = async ({ factoryUsers, supplier, fabricQuality, article }) => {
+  const actor = (role) => factoryUsers.find((user) => user.factory_roles.includes(role));
+  const store = actor('store');
+  const labCoordinator = actor('lab_coordinator');
+  const quality = actor('quality');
+  if (!store || !labCoordinator || !quality) throw new Error('Factory materials demo seed requires store, lab, and quality accounts');
+
+  const ensureLot = async ({ lotNo, rollId, quantityBase, shadeBand }) => {
+    let lot = await FabricLot.findOne({ lot_no: lotNo });
+    let roll = await FabricRoll.findOne({ roll_id: rollId });
+    if (!lot && !roll) {
+      const inward = await createFabricInward({
+        lotNo,
+        supplierId: supplier._id,
+        fabricQualityId: fabricQuality._id,
+        rolls: [{
+          roll_id: rollId,
+          supplier_roll_no: `${rollId}-SUP`,
+          quantity_base: quantityBase,
+          width_cm: 150,
+          gsm: 180,
+          shade_band: shadeBand,
+        }],
+        actorId: store._id,
+        idempotencyKey: `seed:${lotNo}`,
+      });
+      lot = inward.lot;
+      roll = inward.rolls[0];
+    } else if (!lot || !roll) {
+      throw new Error(`Incomplete seeded fabric inward: ${lotNo}`);
+    }
+    return { lot, roll };
+  };
+
+  const sampleLot = await ensureLot({
+    lotNo: 'DEMO-LOT-LAB-F2',
+    rollId: 'DEMO-ROLL-LAB-F2',
+    quantityBase: 20000,
+    shadeBand: 'DEMO-NAVY-A',
+  });
+  if (!await LabRequest.findOne({ lot_id: sampleLot.lot._id })) {
+    await requestLabSample({
+      lotId: sampleLot.lot._id,
+      rollId: sampleLot.roll._id,
+      articleId: article._id,
+      labId: labCoordinator._id,
+      quantityBase: 2000,
+      actorId: labCoordinator._id,
+      idempotencyKey: 'seed:demo-lab-sample-f2',
+    });
+  }
+
+  const approvedLot = await ensureLot({
+    lotNo: 'DEMO-LOT-RELEASED-F2',
+    rollId: 'DEMO-ROLL-RELEASED-F2',
+    quantityBase: 40000,
+    shadeBand: 'DEMO-NAVY-A',
+  });
+  let lab = await LabRequest.findOne({ lot_id: approvedLot.lot._id });
+  if (!lab) {
+    lab = await requestLabSample({
+      lotId: approvedLot.lot._id,
+      rollId: approvedLot.roll._id,
+      articleId: article._id,
+      labId: labCoordinator._id,
+      quantityBase: 2000,
+      actorId: labCoordinator._id,
+      idempotencyKey: 'seed:demo-released-sample-f2',
+    });
+  }
+  if (lab.status === 'SAMPLE_REQUESTED') lab = await decideLab({ labId: lab._id, status: 'SUBMITTED', actorId: labCoordinator._id });
+  if (lab.status === 'SUBMITTED') lab = await decideLab({
+    labId: lab._id,
+    status: 'REPORT_RECEIVED',
+    report: {
+      shrinkage_warp_percent: 2,
+      shrinkage_weft_percent: 2,
+      wash_fastness: 4,
+      rubbing_dry: 4,
+      rubbing_wet: 3,
+      perspiration: 4,
+      light: 4,
+      gsm_actual: 180,
+    },
+    actorId: labCoordinator._id,
+  });
+  if (lab.status === 'REPORT_RECEIVED') lab = await decideLab({ labId: lab._id, status: 'QUALITY_REVIEW', actorId: quality._id });
+  if (lab.status === 'QUALITY_REVIEW') lab = await decideLab({ labId: lab._id, status: 'APPROVED', reason: 'Seeded advisory meets specification', actorId: quality._id });
+  if (!approvedLot.lot.bulk_released) await bulkReleaseLot({ lotId: approvedLot.lot._id, actorId: quality._id, reason: 'Seeded bulk release' });
+
+  let stock = await Accessory.findOne({ item_code: 'DEMO-ACC-F2' });
+  if (!stock) {
+    stock = await createAccessory({
+      payload: { item_code: 'DEMO-ACC-F2', name: 'Demo four-hole button', unit_scale: 1, unit_name: 'piece', reorder_level_base: 100 },
+      actorId: store._id,
+    });
+  }
+  if (stock.balance_base === 0) {
+    await receiveAccessory({
+      accessoryId: stock._id,
+      quantityBase: 50,
+      actorId: store._id,
+      idempotencyKey: 'seed:demo-accessory-inward-f2',
+    });
+  }
 };
 
 const ensureWarehouseMasterData = async (admin) => {
