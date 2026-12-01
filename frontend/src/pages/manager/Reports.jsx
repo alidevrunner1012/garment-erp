@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../services/api";
 import {
   BarChart3,
   Package,
@@ -16,17 +16,7 @@ const Reports = () => {
   useEffect(() => {
     const fetchReports = async () => {
       try {
-        const token = localStorage.getItem("token");
-
-        const response = await axios.get(
-          "http://localhost:5001/api/reports/dashboard",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
+        const response = await api.get("/reports/dashboard");
         setStats(response.data);
       } catch (err) {
         console.error(err);

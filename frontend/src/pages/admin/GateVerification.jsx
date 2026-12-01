@@ -4,6 +4,7 @@ import { StatusBadge } from '../../components/common/Badge';
 import { ClipboardCheck, PackageCheck, RefreshCw } from 'lucide-react';
 import Modal from '../../components/common/Modal';
 import toast from 'react-hot-toast';
+import ProductImage from '../../components/common/ProductImage';
 
 export default function GateVerification() {
   const [orders, setOrders] = useState([]);
@@ -207,7 +208,7 @@ export default function GateVerification() {
                     const remaining = Math.max(0, required - scanned);
                     return (
                       <tr key={item._id}>
-                        <td><div className="flex items-center gap-2">{product?.image && <img src={product.image} alt="" className="w-9 h-9 rounded object-cover" />}<div><div className="mono text-accent">{product?.style_code}</div><div className="text-xs">{product?.style_name} · {variant?.color} / {variant?.size}</div></div></div></td>
+                        <td><div className="flex items-center gap-2"><ProductImage product={product} className="w-9 h-9" /><div><div className="mono text-accent">{product?.style_code}</div><div className="text-xs">{product?.style_name} · {variant?.color} / {variant?.size}</div></div></div></td>
                         <td className="mono">{variant?.barcode}</td><td className="mono">{required}</td><td className="mono font-bold">{scanned}</td><td className="mono">{remaining}</td>
                         <td><span className={`badge ${remaining === 0 ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'}`}>{remaining === 0 ? 'Verified' : 'Pending'}</span></td>
                       </tr>

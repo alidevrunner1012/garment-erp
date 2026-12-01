@@ -2,46 +2,44 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Layout from './components/common/Layout';
-import Login from './pages/Login';
-import Landing from './pages/Landing';
 import Spinner from './components/common/Spinner';
-
-// Admin pages
-import AdminDashboard from './pages/admin/Dashboard';
-import ProductMaster from './pages/admin/ProductMaster';
-import VariantManagement from './pages/admin/VariantManagement';
-import StockView from './pages/admin/StockView';
-import ShortageDashboard from './pages/admin/ShortageDashboard';
-import UserManagement from './pages/admin/UserManagement';
-import RackManagement from './pages/admin/RackManagement';
-import GateVerification from './pages/admin/GateVerification';
-import StockIn from './pages/admin/StockIn';
-import ProductPhotoManager from './pages/admin/ProductPhotoManager';
-
-// Salesman pages
-import SalesmanDashboard from './pages/salesman/Dashboard';
-import NewOrder from './pages/salesman/NewOrder';
-import SalesmanCatalogue from './pages/salesman/Catalogue';
-import OrderHistory from './pages/salesman/OrderHistory';
-
-// Picker pages
-import PickerDashboard from './pages/picker/Dashboard';
-import PickEntry from './pages/picker/PickEntry';
-
-// Manager pages
-import ManagerDashboard from './pages/manager/Dashboard';
-import Reports from './pages/manager/Reports';
-import ReconciliationList from './pages/reconciliation/ReconciliationList';
-import ReconciliationWorkspace from './pages/reconciliation/ReconciliationWorkspace';
-import StockLedger from './pages/reconciliation/StockLedger';
 import ImageLightboxProvider from './context/ImageLightboxContext';
 
+const Login = lazy(() => import('./pages/Login'));
+const Landing = lazy(() => import('./pages/Landing'));
 const FactoryLogin = lazy(() => import('./pages/factory/FactoryLogin'));
 const FactoryShell = lazy(() => import('./pages/factory/FactoryShell'));
 const CustomerLogin = lazy(() => import('./pages/customer/CustomerLogin'));
+const CustomerResetPassword = lazy(() => import('./pages/customer/CustomerResetPassword'));
 const CustomerPortal = lazy(() => import('./pages/customer/CustomerPortal'));
 const OfficeLogin = lazy(() => import('./pages/office/OfficeLogin'));
 const OfficeShell = lazy(() => import('./pages/office/OfficeShell'));
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'));
+const ProductMaster = lazy(() => import('./pages/admin/ProductMaster'));
+const VariantManagement = lazy(() => import('./pages/admin/VariantManagement'));
+const StockView = lazy(() => import('./pages/admin/StockView'));
+const ShortageDashboard = lazy(() => import('./pages/admin/ShortageDashboard'));
+const UserManagement = lazy(() => import('./pages/admin/UserManagement'));
+const CustomerAccounts = lazy(() => import('./pages/admin/CustomerAccounts'));
+const RackManagement = lazy(() => import('./pages/admin/RackManagement'));
+const GateVerification = lazy(() => import('./pages/admin/GateVerification'));
+const StockIn = lazy(() => import('./pages/admin/StockIn'));
+const ProductPhotoManager = lazy(() => import('./pages/admin/ProductPhotoManager'));
+const SalesmanDashboard = lazy(() => import('./pages/salesman/Dashboard'));
+const NewOrder = lazy(() => import('./pages/salesman/NewOrder'));
+const SalesmanCatalogue = lazy(() => import('./pages/salesman/Catalogue'));
+const OrderHistory = lazy(() => import('./pages/salesman/OrderHistory'));
+const PickerDashboard = lazy(() => import('./pages/picker/Dashboard'));
+const PickEntry = lazy(() => import('./pages/picker/PickEntry'));
+const ManagerDashboard = lazy(() => import('./pages/manager/Dashboard'));
+const Reports = lazy(() => import('./pages/manager/Reports'));
+const ReconciliationList = lazy(() => import('./pages/reconciliation/ReconciliationList'));
+const ReconciliationWorkspace = lazy(() => import('./pages/reconciliation/ReconciliationWorkspace'));
+const StockLedger = lazy(() => import('./pages/reconciliation/StockLedger'));
+let LocalControlPanel = null;
+if (import.meta.env.DEV) {
+  LocalControlPanel = lazy(() => import('./pages/dev/LocalControlPanel'));
+}
 
 const ProtectedRoute = ({ children, roles }) => {
   const { user, loading } = useAuth();
@@ -63,39 +61,23 @@ export default function App() {
 
   return (
     <ImageLightboxProvider>
+    <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Landing />} />
-      <Route path="/factory/login" element={
-        <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
-          <FactoryLogin />
-        </Suspense>
-      } />
-      <Route path="/factory/*" element={
-        <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
-          <FactoryShell />
-        </Suspense>
-      } />
-      <Route path="/customer/login" element={
-        <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
-          <CustomerLogin />
-        </Suspense>
-      } />
-      <Route path="/customer/*" element={
-        <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
-          <CustomerPortal />
-        </Suspense>
-      } />
-      <Route path="/office/login" element={
-        <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
-          <OfficeLogin />
-        </Suspense>
-      } />
-      <Route path="/office/*" element={
-        <Suspense fallback={<div className="min-h-screen bg-base flex items-center justify-center"><Spinner /></div>}>
-          <OfficeShell />
-        </Suspense>
-      } />
+      <Route path="/factory/login" element={<FactoryLogin />} />
+      <Route path="/factory/*" element={<FactoryShell />} />
+      <Route path="/customer/login" element={<CustomerLogin />} />
+      <Route path="/customer/reset" element={<CustomerResetPassword />} />
+      <Route path="/customer/*" element={<CustomerPortal />} />
+      <Route path="/office/login" element={<OfficeLogin />} />
+      <Route path="/office/*" element={<OfficeShell />} />
+      {import.meta.env.DEV && LocalControlPanel && (
+        <>
+          <Route path="/dev" element={<LocalControlPanel />} />
+          <Route path="/dev/outbox" element={<LocalControlPanel />} />
+        </>
+      )}
 
       {/* Admin */}
       <Route path="/admin" element={<ProtectedRoute roles={['admin']}><Layout /></ProtectedRoute>}>
@@ -108,6 +90,7 @@ export default function App() {
         <Route path="gate-verification" element={<GateVerification />} />
         <Route path="shortages" element={<ShortageDashboard />} />
         <Route path="users" element={<UserManagement />} />
+        <Route path="customer-accounts" element={<CustomerAccounts />} />
         <Route path="racks" element={<RackManagement />} />
         <Route path="reconciliations" element={<ReconciliationList />} />
         <Route path="reconciliations/:id" element={<ReconciliationWorkspace />} />
@@ -118,6 +101,7 @@ export default function App() {
       <Route path="/manager" element={<ProtectedRoute roles={['manager']}><Layout /></ProtectedRoute>}>
         <Route index element={<ManagerDashboard />} />
         <Route path="reports" element={<Reports />} />
+        <Route path="customer-accounts" element={<CustomerAccounts />} />
         <Route path="orders" element={<OrderHistory />} />
         <Route path="shortages" element={<ShortageDashboard />} />
         <Route path="stock" element={<StockView />} />
@@ -142,6 +126,7 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
     </ImageLightboxProvider>
   );
 }

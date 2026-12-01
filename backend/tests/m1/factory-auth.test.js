@@ -44,15 +44,15 @@ describe('M1 platform foundation', () => {
     clearLoginLockouts();
   });
 
-  test('public portals expose warehouse/factory and disable customer/office', async () => {
+  test('public portal status reflects enabled flags and missing setup data', async () => {
     const response = await request(app).get('/api/public/portals');
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(response.body.portals).toEqual({
-      warehouse: { enabled: true, maintenance: false },
-      factory: { enabled: true, maintenance: false },
-      customer: { enabled: false, maintenance: false },
-      office: { enabled: false, maintenance: false },
+      warehouse: { enabled: true, maintenance: false, status: 'setup_required', reason: 'warehouse_demo_data_required' },
+      factory: { enabled: true, maintenance: false, status: 'setup_required', reason: 'factory_admin_required' },
+      customer: { enabled: false, maintenance: false, status: 'not_enabled', reason: null },
+      office: { enabled: false, maintenance: false, status: 'not_enabled', reason: null },
     });
   });
 

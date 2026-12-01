@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { stockInAPI } from '../../services/api';
 import { CheckCircle, History, PackagePlus, ScanLine } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ProductImage from '../../components/common/ProductImage';
 
 const createBatchId = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
@@ -91,7 +92,7 @@ export default function StockIn() {
         <div className="overflow-x-auto">
           <table className="table-base min-w-[980px]"><thead><tr><th>Photo</th><th>Style Code</th><th>Product Name</th><th>Size</th><th>Color</th><th>Barcode</th><th>Previous Stock</th><th>Added Qty</th><th>New Stock</th></tr></thead>
             <tbody>{rows.length === 0 ? <tr><td colSpan="9" className="text-center py-12 text-text-muted">Scan a barcode to begin</td></tr> : rows.map((row) => <tr key={row.barcode} className={selectedBarcode === row.barcode ? 'bg-accent/5' : ''} onClick={() => setSelectedBarcode(row.barcode)}>
-              <td>{row.product_id?.image ? <img src={row.product_id.image} alt="" className="w-10 h-10 rounded object-cover" /> : <div className="w-10 h-10 rounded bg-elevated" />}</td><td className="mono text-accent">{row.product_id?.style_code}</td><td>{row.product_id?.style_name}</td><td className="mono">{row.size}</td><td>{row.color}</td><td className="mono">{row.barcode}</td><td className="mono">{row.stock}</td><td className="mono font-bold text-success">{row.addedQty}</td><td className="mono font-bold">{row.stock + row.addedQty}</td>
+              <td><ProductImage product={row.product_id} className="w-10 h-10" /></td><td className="mono text-accent">{row.product_id?.style_code}</td><td>{row.product_id?.style_name}</td><td className="mono">{row.size}</td><td>{row.color}</td><td className="mono">{row.barcode}</td><td className="mono">{row.stock}</td><td className="mono font-bold text-success">{row.addedQty}</td><td className="mono font-bold">{row.stock + row.addedQty}</td>
             </tr>)}</tbody>
           </table>
         </div>

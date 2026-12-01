@@ -18,7 +18,7 @@
   body {
     background-color: var(--color-base);
     color: #e8eaf2;
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -119,13 +119,192 @@
   }
 }
 
+/* Landing page tailor assistant */
+.tailor-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.tailor-character {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  width: 190px;
+  cursor: pointer;
+  pointer-events: auto;
+  flex-direction: column;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  transform: translate(-50%, -50%);
+}
+
+.tailor-edge-top .tailor-character {
+  animation: tailor-walk-from-top 2.4s cubic-bezier(.35, .05, .2, 1) forwards;
+}
+
+.tailor-edge-right .tailor-character {
+  animation: tailor-walk-from-right 2.4s cubic-bezier(.35, .05, .2, 1) forwards;
+}
+
+.tailor-edge-bottom .tailor-character {
+  animation: tailor-walk-from-bottom 2.4s cubic-bezier(.35, .05, .2, 1) forwards;
+}
+
+.tailor-edge-left .tailor-character {
+  animation: tailor-walk-from-left 2.4s cubic-bezier(.35, .05, .2, 1) forwards;
+}
+
+.tailor-character:hover,
+.tailor-character:focus-visible {
+  filter: brightness(1.08);
+  outline: none;
+}
+
+.tailor-character:focus-visible .tailor-illustration {
+  filter: drop-shadow(0 0 .65rem rgb(245 158 11 / .65));
+}
+
+.tailor-illustration {
+  display: block;
+  width: 174px;
+  height: 220px;
+  transform-origin: bottom center;
+}
+
+.tailor-is-walking .tailor-body {
+  animation: tailor-walk-bob .28s ease-in-out infinite alternate;
+  transform-origin: 110px 260px;
+}
+
+.tailor-is-walking .tailor-leg-left {
+  animation: tailor-step-left .56s ease-in-out infinite alternate;
+  transform-origin: 102px 238px;
+}
+
+.tailor-is-walking .tailor-leg-right {
+  animation: tailor-step-right .56s ease-in-out infinite alternate;
+  transform-origin: 119px 238px;
+}
+
+.tailor-is-leaving {
+  animation: tailor-depart 1s cubic-bezier(.7, 0, .84, .2) forwards !important;
+}
+
+.tailor-welcome {
+  position: absolute;
+  top: calc(50% - 145px);
+  left: 50%;
+  margin: 0;
+  color: #e8eaf2;
+  font-size: .95rem;
+  font-weight: 600;
+  opacity: 0;
+  text-align: center;
+  transform: translate(-50%, 10px);
+  transition: opacity .45s ease, transform .45s ease;
+  white-space: nowrap;
+}
+
+.tailor-welcome::after {
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-right: 1px solid #f59e0b;
+  border-bottom: 1px solid #f59e0b;
+  content: '';
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.tailor-welcome-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@keyframes tailor-walk-from-top {
+  from { transform: translate(-50%, -58vh); }
+  to { transform: translate(-50%, -50%); }
+}
+
+@keyframes tailor-walk-from-right {
+  from { transform: translate(58vw, -50%); }
+  to { transform: translate(-50%, -50%); }
+}
+
+@keyframes tailor-walk-from-bottom {
+  from { transform: translate(-50%, 58vh); }
+  to { transform: translate(-50%, -50%); }
+}
+
+@keyframes tailor-walk-from-left {
+  from { transform: translate(-58vw, -50%); }
+  to { transform: translate(-50%, -50%); }
+}
+
+@keyframes tailor-walk-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-4px); }
+}
+
+@keyframes tailor-step-left {
+  from { transform: rotate(17deg); }
+  to { transform: rotate(-17deg); }
+}
+
+@keyframes tailor-step-right {
+  from { transform: rotate(-17deg); }
+  to { transform: rotate(17deg); }
+}
+
+@keyframes tailor-depart {
+  to { opacity: 0; transform: translate(56vw, -50%); }
+}
+
+@media (max-width: 480px) {
+  .tailor-character {
+    width: 170px;
+  }
+
+  .tailor-illustration {
+    width: 158px;
+    height: 200px;
+  }
+
+  .tailor-welcome {
+    top: calc(50% - 130px);
+    font-size: .82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tailor-edge-top .tailor-character,
+  .tailor-edge-right .tailor-character,
+  .tailor-edge-bottom .tailor-character,
+  .tailor-edge-left .tailor-character,
+  .tailor-is-walking .tailor-body,
+  .tailor-is-walking .tailor-leg-left,
+  .tailor-is-walking .tailor-leg-right {
+    animation: none;
+  }
+
+  .tailor-character {
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* Toast customization */
 .hot-toast-custom {
   background: #1a1d2b !important;
   color: #e8eaf2 !important;
   border: 1px solid #252840 !important;
   border-radius: 10px !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: 'Plus Jakarta Sans Variable', sans-serif !important;
   font-size: 14px !important;
 }
 

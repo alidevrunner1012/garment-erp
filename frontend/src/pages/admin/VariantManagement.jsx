@@ -23,6 +23,7 @@ export default function VariantManagement() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [stockVal, setStockVal] = useState('');
+  const [stockReason, setStockReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
   const LIMIT = 30;
@@ -83,7 +84,8 @@ export default function VariantManagement() {
     if (stockVal === '' || isNaN(Number(stockVal))) return toast.error('Enter valid stock');
     setSaving(true);
     try {
-      await variantsAPI.adjustStock(stockModal._id, Number(stockVal));
+      if (!stockReason.trim()) return toast.error('A reason is required');
+      await variantsAPI.adjustStock(stockModal._id, Number(stockVal), stockReason.trim());
       toast.success('Stock updated');
       setStockModal(null);
       load();
@@ -122,7 +124,7 @@ export default function VariantManagement() {
           <button onClick={(e) => { e.stopPropagation(); openEdit(row); }} className="btn-ghost py-1 px-2 text-xs">
             <Pencil size={12} />
           </button>
-          <button onClick={(e) => { e.stopPropagation(); setStockModal(row); setStockVal(String(row.stock)); }} className="btn-ghost py-1 px-2 text-xs" title="Adjust stock">
+          <button onClick={(e) => { e.stopPropagation(); setStockModal(row); setStockVal(String(row.stock)); setStockReason(''); }} className="btn-ghost py-1 px-2 text-xs" title="Adjust stock">
             <Package size={12} />
           </button>
         </div>
@@ -221,6 +223,10 @@ export default function VariantManagement() {
               <label className="label">New Stock Quantity</label>
               <input className="input-field mono text-lg" type="number" min="0" value={stockVal}
                 onChange={(e) => setStockVal(e.target.value)} autoFocus />
+            </div>
+            <div>
+              <label className="label">Reason *</label>
+              <textarea className="input-field min-h-20" value={stockReason} onChange={(e) => setStockReason(e.target.value)} maxLength={1000} />
             </div>
             <div className="flex justify-end gap-2">
               <button onClick={() => setStockModal(null)} className="btn-secondary">Cancel</button>

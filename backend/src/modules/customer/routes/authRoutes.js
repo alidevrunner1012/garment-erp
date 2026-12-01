@@ -1,8 +1,17 @@
 const router = require('express').Router();
-const { body } = require('express-validator');
+const { body, param } = require('express-validator');
 const { validate, stripUnknown } = require('../../shared/validate');
 const CpUser = require('../models/Customer');
-const { registerCustomer, loginCustomer, requireCustomer, requireCsrf } = require('../services/authService');
+const {
+  registerCustomer,
+  loginCustomer,
+  requestPasswordReset,
+  resetPassword,
+  approveCustomer,
+  requireCustomer,
+  requireCsrf,
+} = require('../services/authService');
+const { protect, authorize } = require('../../../middleware/auth');
 
 const csrfCookie = (res, token) => {
   res.cookie?.('cp_csrf', token, {
@@ -75,7 +84,73 @@ router.get('/me', requireCustomer, (req, res) => {
   } });
 });
 
-router.post('/forgot', requireCsrf, (req, res) => res.status(202).json({ success: true, message: 'If configured, reset instructions may be sent.' }));
+router.post('/forgot',
+  requireCsrf,
+  stripUnknown(['email_or_mobile']),
+  body('email_or_mobile').isString().trim().isLength({ min: 3, max: 200 }),
+  validate,
+  async (req, res, next) => {
+    try {
+      await requestPasswordReset({ emailOrMobile: req.body.email_or_mobile });
+      res.status(202).json({ success: true, message: 'If the account is active, reset instructions have been sent.' });
+    } catch (error) { next(error); }
+  },
+);
+
+router.post('/reset',
+  requireCsrf,
+  stripUnknown(['token', 'password']),
+  body('token').isString().isLength({ min: 32, max: 200 }),
+  body('password').isString().isLength({ min: 10, max: 200 }),
+  validate,
+  async (req, res, next) => {
+    try {
+      await resetPassword({ token: req.body.token, password: req.body.password });
+      res.json({ success: true });
+    } catch (error) { next(error); }
+  },
+);
+
+router.get('/staff/pending',
+  protect,
+  authorize('admin', 'manager'),
+  async (req, res, next) => {
+    try {
+      const customers = await CpUser.find({ status: 'PENDING' })
+        .select('company_name contact_person mobile email gst createdAt')
+        .sort({ createdAt: 1 }).limit(100).lean();
+      res.json({ success: true, customers });
+    } catch (error) { next(error); }
+  },
+);
+
+router.post('/staff/:id/approve',
+  protect,
+  authorize('admin', 'manager'),
+  param('id').isMongoId(),
+  stripUnknown(['can_view_prices', 'warehouse_customer_id', 'account_owner_salesman_id']),
+  body('can_view_prices').optional().isBoolean(),
+  body('warehouse_customer_id').optional({ nullable: true }).isMongoId(),
+  body('account_owner_salesman_id').optional({ nullable: true }).isMongoId(),
+  validate,
+  async (req, res, next) => {
+    try {
+      const customer = await approveCustomer({
+        customerId: req.params.id,
+        canViewPrices: req.body.can_view_prices === true,
+        warehouseCustomerId: req.body.warehouse_customer_id || null,
+        accountOwnerSalesmanId: req.body.account_owner_salesman_id || null,
+      });
+      res.json({ success: true, customer: {
+        _id: customer._id,
+        company_name: customer.company_name,
+        email: customer.email,
+        status: customer.status,
+        can_view_prices: customer.can_view_prices,
+      } });
+    } catch (error) { next(error); }
+  },
+);
 
 router.patch('/profile',
   requireCustomer,

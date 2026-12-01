@@ -8,12 +8,30 @@ const Product = require('../../src/models/Product');
 const User = require('../../src/models/User');
 const { getSaleableCatalogue } = require('../../src/modules/customer/services/catalogueService');
 const { submitRequest, cancelRequest, confirmRequest } = require('../../src/modules/customer/services/requestService');
+const {
+  registerCustomer,
+  requestPasswordReset,
+  resetPassword,
+  approveCustomer,
+  loginCustomer,
+  requireCustomer,
+} = require('../../src/modules/customer/services/authService');
+const crypto = require('crypto');
 
 describe('M12 Customer portal', () => {
   let mongo;
+  const originalEnv = {
+    NODE_ENV: process.env.NODE_ENV,
+    MONGODB_URI: process.env.MONGODB_URI,
+    JWT_SECRET: process.env.JWT_SECRET,
+    CUSTOMER_RESET_URL: process.env.CUSTOMER_RESET_URL,
+  };
   beforeAll(async () => {
     mongo = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
     await mongoose.connect(mongo.getUri());
+    process.env.NODE_ENV = 'development';
+    process.env.MONGODB_URI = mongo.getUri('gie_inv');
+    process.env.JWT_SECRET = 'm12-customer-secret-at-least-32-chars';
     await Promise.all([
       mongoose.connection.createCollection('cp_users').catch(() => {}),
       mongoose.connection.createCollection('cp_order_requests').catch(() => {}),
@@ -30,6 +48,10 @@ describe('M12 Customer portal', () => {
   afterAll(async () => {
     await mongoose.disconnect();
     await mongo.stop();
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   });
   beforeEach(async () => {
     const collections = await mongoose.connection.db.collections();
@@ -88,5 +110,80 @@ describe('M12 Customer portal', () => {
       confirmedLines: [{ variant_id: variant._id, confirmed_qty: 5 }],
       actor: salesman,
     })).rejects.toMatchObject({ code: 'CONFIRMED_QTY_EXCEEDS_AVAILABLE' });
+  });
+
+  test('registration and approval write local status emails and never expose passwords', async () => {
+    process.env.CUSTOMER_RESET_URL = 'http://localhost:5173/garment-erp/#/customer/reset';
+    const pending = await registerCustomer({
+      company_name: 'Local Buyer',
+      contact_person: 'Buyer',
+      mobile: '9876543215',
+      email: 'local-buyer@example.com',
+      billing_address: 'Local billing address',
+      shipping_address: 'Local shipping address',
+      password: 'LocalPass@123',
+    });
+    expect(pending.status).toBe('PENDING');
+    expect(pending.password).toBeUndefined();
+    const approved = await approveCustomer({ customerId: pending._id, canViewPrices: true });
+    expect(approved.status).toBe('ACTIVE');
+    const messages = await mongoose.connection.db.collection('dev_outbox').find({}).toArray();
+    expect(messages.map((message) => message.category)).toEqual(['customer-status', 'customer-status']);
+    expect(messages[1].text).toContain('now active');
+  });
+
+  test('password reset is one-time, expires, and invalidates earlier credentials', async () => {
+    const customer = await CpUser.create({
+      company_name: 'Reset Buyer',
+      contact_person: 'Buyer',
+      mobile: '9876543216',
+      email: 'reset-buyer@example.com',
+      billing_address: 'Billing address',
+      shipping_address: 'Shipping address',
+      password: 'OldPass@123',
+      status: 'ACTIVE',
+    });
+    const oldSession = await loginCustomer({
+      emailOrMobile: customer.email,
+      password: 'OldPass@123',
+      ip: '127.0.0.1',
+    });
+    await requestPasswordReset({ emailOrMobile: customer.email });
+    const message = await mongoose.connection.db.collection('dev_outbox').findOne({ category: 'customer-password-reset' });
+    const token = message.text.match(/[?&]token=([a-f0-9]+)/)?.[1];
+    expect(token).toHaveLength(64);
+
+    await resetPassword({ token, password: 'NewPass@456' });
+    await expect(loginCustomer({
+      emailOrMobile: customer.email,
+      password: 'OldPass@123',
+      ip: '127.0.0.1',
+    })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    const newSession = await loginCustomer({
+      emailOrMobile: customer.email,
+      password: 'NewPass@456',
+      ip: '127.0.0.1',
+    });
+    expect(newSession.token).toBeTruthy();
+    const responseJson = jest.fn();
+    const responseStatus = jest.fn(() => ({ json: responseJson }));
+    await requireCustomer(
+      { headers: { authorization: `Bearer ${oldSession.token}` } },
+      { status: responseStatus },
+      jest.fn(),
+    );
+    expect(responseStatus).toHaveBeenCalledWith(401);
+    await expect(resetPassword({ token, password: 'AnotherPass@789' }))
+      .rejects.toMatchObject({ code: 'INVALID_RESET_TOKEN' });
+
+    const expiredToken = crypto.randomBytes(32).toString('hex');
+    await CpUser.updateOne({ _id: customer._id }, {
+      $set: {
+        reset_token_hash: crypto.createHash('sha256').update(expiredToken).digest('hex'),
+        reset_token_expires: new Date(Date.now() - 1000),
+      },
+    });
+    await expect(resetPassword({ token: expiredToken, password: 'AnotherPass@789' }))
+      .rejects.toMatchObject({ code: 'INVALID_RESET_TOKEN' });
   });
 });

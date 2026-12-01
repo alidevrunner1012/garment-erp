@@ -1,9 +1,9 @@
 const router = require('express').Router();
-const { body, param } = require('express-validator');
+const { body } = require('express-validator');
 const { validate, stripUnknown } = require('../../shared/validate');
 const { officeLogin, requireOffice } = require('../services/authService');
 const { getDashboard } = require('../services/reportingLayer');
-const { ReconNote, SavedFilter, OfficeAccessLog } = require('../models/Office');
+const { OfficeAccessLog } = require('../models/Office');
 
 router.post('/auth/login',
   stripUnknown(['username', 'password']),
@@ -48,19 +48,6 @@ router.get('/access-log', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.post('/reconciliation/notes',
-  stripUnknown(['key', 'note']),
-  body('key').isString().trim().isLength({ min: 1, max: 200 }),
-  body('note').isString().trim().isLength({ min: 1, max: 2000 }),
-  validate,
-  async (req, res, next) => {
-    try {
-      const note = await ReconNote.create({ key: req.body.key, note: req.body.note, created_by: req.user._id });
-      res.status(201).json({ success: true, note });
-    } catch (error) { next(error); }
-  },
-);
-
 router.get('/reconciliation', async (req, res, next) => {
   try {
     const mongoose = require('mongoose');
@@ -76,18 +63,5 @@ router.get('/reconciliation', async (req, res, next) => {
     res.json({ success: true, rows });
   } catch (error) { next(error); }
 });
-
-router.post('/saved-filters',
-  stripUnknown(['name', 'module', 'filters']),
-  body('name').isString().trim().isLength({ min: 1, max: 100 }),
-  body('module').isString().trim().isLength({ min: 1, max: 100 }),
-  validate,
-  async (req, res, next) => {
-    try {
-      const filter = await SavedFilter.create({ name: req.body.name, module: req.body.module, filters: req.body.filters || {}, created_by: req.user._id });
-      res.status(201).json({ success: true, filter });
-    } catch (error) { next(error); }
-  },
-);
 
 module.exports = router;

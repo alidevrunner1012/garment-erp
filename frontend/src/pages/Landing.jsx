@@ -12,10 +12,10 @@ const PORTALS = [
 export default function Landing() {
   const { user } = useAuth();
   const [portals, setPortals] = useState({
-    warehouse: { enabled: true, maintenance: false },
-    factory: { enabled: true, maintenance: false },
-    customer: { enabled: false, maintenance: false },
-    office: { enabled: false, maintenance: false },
+    warehouse: { enabled: true, maintenance: false, status: 'setup_required' },
+    factory: { enabled: true, maintenance: false, status: 'setup_required' },
+    customer: { enabled: false, maintenance: false, status: 'not_enabled' },
+    office: { enabled: false, maintenance: false, status: 'not_enabled' },
   });
   const [healthy, setHealthy] = useState(false);
 
@@ -47,8 +47,20 @@ export default function Landing() {
         </header>
         <section className="grid flex-1 content-center gap-4 py-8 sm:grid-cols-2" aria-label="ERP portals">
           {PORTALS.map(({ id, name, purpose, icon: Icon, href }) => {
-            const status = portals[id] || { enabled: false, maintenance: false };
-            const statusText = status.maintenance ? 'Maintenance' : status.enabled ? 'Available' : 'Not enabled';
+            const status = portals[id] || { enabled: false, maintenance: false, status: 'not_enabled' };
+            const statusCode = status.status || (status.maintenance ? 'maintenance' : status.enabled ? 'available' : 'not_enabled');
+            const statusText = {
+              available: 'Available',
+              setup_required: 'Setup required',
+              maintenance: 'Maintenance',
+              not_enabled: 'Not enabled',
+            }[statusCode] || 'Unknown';
+            const statusStyle = {
+              available: 'bg-success/10 text-success border-success/20',
+              setup_required: 'bg-warning/10 text-warning border-warning/20',
+              maintenance: 'bg-info/10 text-info border-info/20',
+              not_enabled: 'bg-elevated text-text-muted border-border',
+            }[statusCode] || 'bg-elevated text-text-muted border-border';
             const destination = id === 'warehouse' ? warehouseHref : href;
             return (
               <a key={id} href={destination} aria-label={`Open ${name} portal`}
@@ -57,12 +69,13 @@ export default function Landing() {
                   <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 text-accent">
                     <Icon size={24} />
                   </div>
-                  <span className={`badge border ${status.enabled ? 'bg-success/10 text-success border-success/20' : 'bg-elevated text-text-muted border-border'}`}>
+                  <span className={`badge border ${statusStyle}`}>
                     {statusText}
                   </span>
                 </div>
                 <h2 className="mt-5 text-xl font-semibold text-text-primary">{name}</h2>
                 <p className="mt-1 text-sm text-text-secondary">{purpose}</p>
+                {status.reason && <p className="mt-2 text-xs text-warning">{status.reason}</p>}
               </a>
             );
           })}
@@ -73,6 +86,7 @@ export default function Landing() {
             <span className={`h-2 w-2 rounded-full ${healthy ? 'bg-success' : 'bg-error'}`} aria-label={healthy ? 'API healthy' : 'API unavailable'} />
             API {healthy ? 'online' : 'offline'}
           </span>
+          {import.meta.env.DEV && <a className="text-text-secondary hover:text-accent" href="#/dev">Local Control Panel</a>}
         </footer>
       </div>
     </main>

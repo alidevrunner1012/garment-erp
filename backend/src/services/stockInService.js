@@ -1,13 +1,15 @@
 const mongoose = require('mongoose');
 const Variant = require('../models/Variant');
 const StockMovement = require('../models/StockMovement');
+const StockLedger = require('../models/StockLedger');
+const { attachProductImages } = require('./productImageService');
 
 const productFields = 'style_code style_name brand category image size';
 
 const processStockInScan = async (barcode) => {
   const normalized = String(barcode || '').trim();
   if (!normalized) throw new Error('Barcode is required');
-  const variant = await Variant.findOne({ barcode: normalized, active: true })
+  let variant = await Variant.findOne({ barcode: normalized, active: true })
     .populate('product_id', productFields)
     .populate('rack_id', 'rack_code location_desc');
   if (!variant) {
@@ -15,6 +17,7 @@ const processStockInScan = async (barcode) => {
     error.statusCode = 404;
     throw error;
   }
+  const [product] = await attachProductImages([variant.product_id]);
   return {
     variant: {
       _id: variant._id,
@@ -22,7 +25,7 @@ const processStockInScan = async (barcode) => {
       color: variant.color,
       size: variant.size,
       stock: variant.stock,
-      product_id: variant.product_id,
+      product_id: product,
       rack_id: variant.rack_id,
     },
   };
@@ -55,7 +58,7 @@ const confirmStockIn = async ({ items, adminId, batchId, reference }) => {
     for (const [variantId, quantity] of quantities) {
       const variant = await Variant.findOneAndUpdate(
         { _id: variantId, active: true },
-        { $inc: { stock: quantity } },
+        { $inc: { stock: quantity, stock_revision: 1 } },
         { new: false, session }
       );
       if (!variant) throw new Error('Variant not found');
@@ -66,6 +69,7 @@ const confirmStockIn = async ({ items, adminId, batchId, reference }) => {
         quantity,
         previous_stock: variant.stock,
         new_stock: variant.stock + quantity,
+        revision: (variant.stock_revision || 0) + 1,
         action: 'STOCK_IN',
         performed_by: adminId,
         reference: reference || '',
@@ -74,6 +78,19 @@ const confirmStockIn = async ({ items, adminId, batchId, reference }) => {
       });
     }
     const saved = await StockMovement.insertMany(movements, { session });
+    await StockLedger.insertMany(saved.map((movement) => ({
+      variant_id: movement.variant_id,
+      type: 'INBOUND',
+      qty_change: movement.quantity,
+      stock_before: movement.previous_stock,
+      stock_after: movement.new_stock,
+      revision: movement.revision,
+      ref_type: 'StockIn',
+      ref_id: movement._id,
+      reason: movement.reference || 'Inbound stock',
+      user_id: adminId,
+      created_at: movement.timestamp,
+    })), { session });
     await session.commitTransaction();
     return { alreadyConfirmed: false, movements: saved, totalUnits: saved.reduce((sum, m) => sum + m.quantity, 0) };
   } catch (err) {
@@ -92,7 +109,13 @@ const getStockInHistory = async ({ page = 1, limit = 50 }) => {
     .sort({ timestamp: -1 })
     .skip((Number(page) - 1) * Number(limit))
     .limit(Number(limit));
-  return movements;
+  const products = await attachProductImages(movements.map((movement) => movement.product_id).filter(Boolean));
+  const productById = new Map(products.map((product) => [String(product._id), product]));
+  return movements.map((movement) => {
+    const data = movement.toObject();
+    data.product_id = productById.get(String(data.product_id?._id || data.product_id)) || data.product_id;
+    return data;
+  });
 };
 
 module.exports = { processStockInScan, confirmStockIn, getStockInHistory };

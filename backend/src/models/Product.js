@@ -6,6 +6,7 @@ const productSchema = new mongoose.Schema({
   category: { type: String, required: true, trim: true },
   brand: { type: String, required: true, trim: true },
   mrp: { type: Number, required: true, min: 0 },
+  cost_price: { type: Number, min: 0, default: null },
   size: { type: String, trim: true, default: '' },
   image: { type: String, default: '' },
   active: { type: Boolean, default: true },

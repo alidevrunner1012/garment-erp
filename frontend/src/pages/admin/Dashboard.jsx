@@ -5,6 +5,9 @@ import { ShoppingBag, Package, AlertTriangle, ClipboardList, TrendingUp, Layers 
 import { fmt } from '../../utils/helpers';
 import { StatusBadge } from '../../components/common/Badge';
 import Spinner from '../../components/common/Spinner';
+import ReconciliationDashboardCards from '../../components/common/ReconciliationDashboardCards';
+import RecentShortages from '../../components/common/RecentShortages';
+import StockIntegrityAlert from '../../components/common/StockIntegrityAlert';
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
@@ -13,9 +16,27 @@ export default function AdminDashboard() {
   const [orders, setOrders] = useState([]);
 
   useEffect(() => {
-    Promise.all([reportsAPI.dashboard(), ordersAPI.getAll({ limit: 8 })]).then(([dash, ord]) => {
-      setStats(dash.data.stats); setWeekly(dash.data.weeklyOrders || []); setOrders(ord.data.orders || []);
-    }).finally(() => setLoading(false));
+    let active = true;
+    const load = async () => {
+      try {
+        const [dash, ord] = await Promise.all([reportsAPI.dashboard(), ordersAPI.getAll({ limit: 8 })]);
+        if (active) {
+          setStats(dash.data.stats);
+          setWeekly(dash.data.weeklyOrders || []);
+          setOrders(ord.data.orders || []);
+        }
+      } catch (error) {
+        if (active) console.error(error);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    const timer = setInterval(load, 30000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, []);
 
   if (loading) return <div className="flex justify-center py-20"><Spinner size="lg" /></div>;
@@ -55,6 +76,10 @@ export default function AdminDashboard() {
           accent={stats?.unresolvedShortages > 0}
         />
       </div>
+
+      <ReconciliationDashboardCards role="admin" />
+      <StockIntegrityAlert />
+      <RecentShortages role="admin" />
 
       {/* Order lifecycle */}
       <div className="card">

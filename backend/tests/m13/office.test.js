@@ -59,4 +59,17 @@ describe('M13 Office portal', () => {
     const response = await request(app).get('/api/v1/office/overview').set('Authorization', `Bearer ${token}`);
     expect(response.status).toBe(403);
   });
+
+  test('office source routes do not expose write endpoints', async () => {
+    const user = await User.create({ username: 'read-only-manager', password: 'password', role: 'manager', name: 'Manager', portals: ['office'], active: true });
+    const token = jwt.sign({ id: user._id, aud: 'office', token_version: 0 }, process.env.JWT_SECRET);
+    const note = await request(app).post('/api/v1/office/reconciliation/notes')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ key: 'demo', note: 'must not write' });
+    const filter = await request(app).post('/api/v1/office/saved-filters')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'demo', module: 'warehouse' });
+    expect(note.status).toBe(404);
+    expect(filter.status).toBe(404);
+  });
 });

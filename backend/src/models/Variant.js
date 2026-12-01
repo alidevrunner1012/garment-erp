@@ -6,6 +6,7 @@ const variantSchema = new mongoose.Schema({
   size: { type: String, required: true, trim: true },
   barcode: { type: String, required: true, unique: true, trim: true, index: true },
   stock: { type: Number, default: 0, min: 0 },
+  stock_revision: { type: Number, default: 0, min: 0 },
   reserved_stock: { type: Number, default: 0, min: 0 },
   low_stock_threshold: { type: Number, default: 10 },
   rack_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Rack', default: null },

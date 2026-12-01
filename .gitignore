@@ -2,3 +2,9 @@ node_modules/
 .env
 dist/
 .DS_Store
+backend/uploads/
+.env.local
+frontend/.env.local
+.local/
+test-results/
+playwright-report/

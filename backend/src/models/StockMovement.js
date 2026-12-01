@@ -7,6 +7,7 @@ const stockMovementSchema = new mongoose.Schema({
   quantity: { type: Number, required: true, min: 1 },
   previous_stock: { type: Number, required: true, min: 0 },
   new_stock: { type: Number, required: true, min: 0 },
+  revision: { type: Number, default: 0 },
   action: { type: String, enum: ['STOCK_IN', 'STOCK_OUT'], required: true, index: true },
   performed_by: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   order_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', default: null },

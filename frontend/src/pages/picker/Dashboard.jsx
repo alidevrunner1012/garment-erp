@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { ordersAPI } from '../../services/api';
+import { ordersAPI, reconciliationsAPI } from '../../services/api';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { StatusBadge } from '../../components/common/Badge';
@@ -14,6 +14,7 @@ export default function PickerDashboard() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // all | pending | picking
+  const [freezeAudits, setFreezeAudits] = useState([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -23,8 +24,19 @@ export default function PickerDashboard() {
     } catch (e) { toast.error(e.message); }
     finally { setLoading(false); }
   }, []);
+  const loadFreeze = useCallback(async () => {
+    try {
+      const { data } = await reconciliationsAPI.pickerFreeze();
+      setFreezeAudits(data.audits || []);
+    } catch (e) { toast.error(e.message); }
+  }, []);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    loadFreeze();
+    const timer = window.setInterval(loadFreeze, 5000);
+    return () => window.clearInterval(timer);
+  }, [loadFreeze]);
 
   const filtered = orders.filter(o => {
     if (filter === 'pending') return o.status === 'pending';
@@ -43,6 +55,8 @@ export default function PickerDashboard() {
           <h1 className="page-title">Order Queue</h1>
           <p className="text-xs text-text-secondary mt-0.5">Hello, {user?.name} — Pick orders by oldest first</p>
         </div>
+
+        {freezeAudits.length > 0 && <div className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm text-warning flex items-start gap-2"><AlertCircle size={16} className="mt-0.5 shrink-0" /><span>Picking is temporarily frozen for SKUs in {freezeAudits.join(', ')}. Orders containing those items cannot be submitted until the reconciliation is completed or cancelled.</span></div>}
         <button onClick={load} className="btn-secondary" disabled={loading}>
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Refresh
         </button>

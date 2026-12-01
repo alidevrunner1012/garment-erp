@@ -12,10 +12,10 @@ import {
   ToggleRight,
   Upload,
   FileSpreadsheet,
-  Image as ImageIcon
 } from 'lucide-react';
 import { fmt, debounce } from '../../utils/helpers';
 import toast from 'react-hot-toast';
+import ProductImage from '../../components/common/ProductImage';
 
 const EMPTY = {
   style_code: '',
@@ -181,18 +181,7 @@ export default function ProductMaster() {
     {
       key: 'image',
       header: 'Photo',
-      render: (value) =>
-        value ? (
-          <img
-            src={value}
-            alt="SKU"
-            className="w-10 h-10 rounded-lg object-cover border border-border"
-          />
-        ) : (
-          <div className="w-10 h-10 rounded-lg bg-elevated border border-border flex items-center justify-center">
-            <ImageIcon size={14} />
-          </div>
-        )
+      render: (_, row) => <ProductImage product={row} className="w-10 h-10" />,
     },
 
     {

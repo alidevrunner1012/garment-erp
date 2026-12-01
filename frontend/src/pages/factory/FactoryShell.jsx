@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Factory, LayoutDashboard, ShoppingCart, Warehouse, FlaskConical, Scissors, Users, PackageCheck, Truck, LogOut, ArrowLeft } from 'lucide-react';
+import { Factory, LayoutDashboard, ShoppingCart, Warehouse, FlaskConical, Scissors, Users, PackageCheck, Truck, LogOut } from 'lucide-react';
 import factoryApi from '../../services/factoryApi';
+import PortalSwitcher from '../../components/common/PortalSwitcher';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', icon: LayoutDashboard, permissionRole: null },
@@ -69,14 +70,14 @@ export default function FactoryShell() {
           ))}
         </nav>
         <div className="mt-auto space-y-2">
-          <a href="#/" className="btn-ghost w-full justify-start"><ArrowLeft size={15} /> Portal switcher</a>
+          <PortalSwitcher />
           <button type="button" onClick={logout} className="btn-ghost w-full justify-start text-error"><LogOut size={15} /> Logout</button>
         </div>
       </aside>
       <main className="flex-1 p-4 md:p-8">
         <header className="page-header">
           <div><h1 className="page-title">Factory dashboard</h1><p className="text-sm text-text-secondary">{user?.name}</p></div>
-          <a href="#/" className="btn-secondary md:hidden"><ArrowLeft size={15} /> Portals</a>
+          <div className="flex gap-2"><PortalSwitcher /><button type="button" onClick={logout} className="btn-ghost md:hidden text-error"><LogOut size={15} /> Logout</button></div>
         </header>
         <section className="grid grid-cols-2 xl:grid-cols-4 gap-3 mt-5" aria-label="Factory summary">
           {[

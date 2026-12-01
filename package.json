@@ -1,0 +1,24 @@
+{
+  "name": "gie-inv-local",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "dev": "node scripts/dev.js",
+    "dev:lan": "node scripts/dev.js --lan",
+    "db:start": "node scripts/db.js start",
+    "db:stop": "node scripts/db.js stop",
+    "db:reset": "node scripts/db.js reset",
+    "seed:demo": "node scripts/seed-demo.js",
+    "gaps": "node scripts/gaps.js",
+    "check": "node scripts/check.js",
+    "check:quick": "node scripts/check-quick.js",
+    "test": "npm --prefix backend test",
+    "test:legacy": "npm --prefix backend run test:characterization",
+    "e2e": "playwright test",
+    "e2e:headed": "playwright test --headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

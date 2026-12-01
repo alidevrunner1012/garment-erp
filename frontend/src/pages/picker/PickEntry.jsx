@@ -8,13 +8,23 @@ import { fmt } from '../../utils/helpers';
 import Spinner from '../../components/common/Spinner';
 import toast from 'react-hot-toast';
 
+const maxPickableFor = (item) => {
+  const picked = item.picked_qty || 0;
+  const reserved = item.reserved_qty ?? Math.max(0, item.ordered_qty - picked);
+  const onHand = item.variant_id?.stock ?? reserved;
+  return Math.max(0, Math.min(item.ordered_qty - picked, reserved, onHand));
+};
+
 function PickItemRow({ item, onChange, submitted }) {
   const v = item.variant_id;
   const p = v?.product_id;
   const rack = v?.rack_id;
-  const picked = item._picked ?? item.ordered_qty;
-  const isShort = picked < item.ordered_qty;
-  const isComplete = picked === item.ordered_qty;
+  const reservedQty = item.reserved_qty ?? item.ordered_qty;
+  const maxPickable = maxPickableFor(item);
+  const picked = item._picked ?? maxPickable;
+  const totalPicked = (item.picked_qty || 0) + picked;
+  const isShort = totalPicked < item.ordered_qty;
+  const isComplete = totalPicked >= item.ordered_qty;
 
   return (
     <div className={`p-4 rounded-2xl border transition-all ${
@@ -56,6 +66,14 @@ function PickItemRow({ item, onChange, submitted }) {
               <div className="mono text-xl font-bold text-text-primary">{item.ordered_qty}</div>
             </div>
           </div>
+          <div className="text-xs text-text-muted text-right">
+            In stock now: {v?.stock ?? 0} · Max pickable: {maxPickable}
+          </div>
+          {maxPickable < item.ordered_qty - (item.picked_qty || 0) && (
+            <div className="text-xs text-warning text-right">
+              Only {maxPickable} can be picked now; {item.ordered_qty - (item.picked_qty || 0) - maxPickable} will be recorded as shortage
+            </div>
+          )}
 
           {!submitted ? (
             <div>
@@ -63,23 +81,23 @@ function PickItemRow({ item, onChange, submitted }) {
               <input
                 type="number"
                 min="0"
-                max={item.ordered_qty}
+                max={maxPickable}
                 value={picked}
                 onChange={(e) => {
-                  const val = Math.max(0, Math.min(item.ordered_qty, parseInt(e.target.value) || 0));
+                  const val = Math.max(0, Math.min(maxPickable, parseInt(e.target.value) || 0));
                   onChange(item._id, val);
                 }}
                 className={`w-24 text-center mono text-2xl font-bold py-2 px-3 rounded-xl border-2 bg-elevated focus:outline-none transition-all ${
                   picked === 0
                     ? 'border-error/40 text-error focus:border-error'
-                    : picked < item.ordered_qty
+                    : isShort
                     ? 'border-warning/40 text-warning focus:border-warning'
                     : 'border-success/40 text-success focus:border-success'
                 }`}
               />
               {isShort && picked > 0 && (
                 <div className="text-xs text-warning text-right mt-1">
-                  Short: {item.ordered_qty - picked}
+                  Short: {item.ordered_qty - totalPicked}
                 </div>
               )}
               {picked === 0 && (
@@ -92,7 +110,7 @@ function PickItemRow({ item, onChange, submitted }) {
               <div className={`mono text-2xl font-bold ${isComplete ? 'text-success' : 'text-error'}`}>
                 {picked}
               </div>
-              {isShort && <div className="text-xs text-error">Short: {item.ordered_qty - picked}</div>}
+              {isShort && <div className="text-xs text-error">Short: {item.ordered_qty - totalPicked}</div>}
             </div>
           )}
         </div>
@@ -112,16 +130,14 @@ export default function PickEntry() {
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState(null);
   const [shortageReason, setShortageReason] = useState('');
+  const [pickConflict, setPickConflict] = useState('');
   const submittingRef = useRef(false);
 
   useEffect(() => {
     ordersAPI.getOne(orderId).then(({ data }) => {
       setOrder(data.order);
       // Existing picked quantities are preserved; unpicked items start at zero.
-      const enriched = data.items.map(item => ({
-        ...item,
-        _picked: item.picked_qty || 0,
-      }));
+      const enriched = data.items.map(item => ({ ...item, _picked: maxPickableFor(item) }));
       setItems(enriched);
     }).catch(e => { toast.error(e.message); navigate('/picker'); })
       .finally(() => setLoading(false));
@@ -132,17 +148,17 @@ export default function PickEntry() {
   };
 
   const totalOrdered = items.reduce((s, i) => s + i.ordered_qty, 0);
-  const totalPicked = items.reduce((s, i) => s + (i._picked ?? i.ordered_qty), 0);
-  const hasShortage = items.some(i => (i._picked ?? i.ordered_qty) < i.ordered_qty);
+  const totalPicked = items.reduce((sum, item) => sum + (item.picked_qty || 0) + (item._picked ?? maxPickableFor(item)), 0);
+  const hasShortage = items.some(item => (item.picked_qty || 0) + (item._picked ?? maxPickableFor(item)) < item.ordered_qty);
 
-  const handleSubmit = async (automatic = false) => {
+  const handleSubmit = async () => {
     if (submittingRef.current) return;
-    const pendingItems = items.filter(i => i.status !== 'picked');
+    const pendingItems = items.filter(i => i.status === 'pending');
     if (pendingItems.length === 0) return toast.error('All items already picked');
 
     if (hasShortage) {
       if (!shortageReason.trim()) return toast.error('Enter a reason before closing a partial order.');
-      if (!automatic && !window.confirm('Close this order with the recorded shortage?')) return;
+      if (!window.confirm('Submit these picks and record the remaining quantities as shortages?')) return;
     }
 
     submittingRef.current = true;
@@ -150,23 +166,35 @@ export default function PickEntry() {
     try {
       const picks = pendingItems.map(item => ({
         orderItemId: item._id,
-        variantId: item.variant_id?._id || item.variant_id,
-        pickedQty: item._picked ?? item.ordered_qty,
+        pickedQty: item._picked ?? maxPickableFor(item),
       }));
 
       const { data } = await pickAPI.submit(orderId, picks, shortageReason);
       setResult(data);
       setSubmitted(true);
+      setPickConflict('');
       toast.success(`Pick submitted! Order is ${data.orderStatus}`);
-    } catch (e) { toast.error(e.message); }
+    } catch (e) {
+      if (e.status === 409) {
+        const conflictDetails = (e.lines || []).map((line) => {
+          const item = items.find((entry) => entry._id === String(line.order_item_id));
+          const label = item?.variant_id?.product_id?.style_code || 'Order line';
+          return `${label}: requested ${line.requested}, max ${line.max_pickable}`;
+        });
+        setPickConflict(conflictDetails.join('; ') || e.message);
+        try {
+          const { data } = await ordersAPI.getOne(orderId);
+          setOrder(data.order);
+          setItems(data.items.map(item => ({ ...item, _picked: maxPickableFor(item) })));
+        } catch (refreshError) {
+          toast.error(`Pick conflict: ${e.message}. Could not reload order: ${refreshError.message}`);
+          return;
+        }
+      }
+      toast.error(e.message);
+    }
     finally { submittingRef.current = false; setSubmitting(false); }
   };
-
-  useEffect(() => {
-    if (!loading && !submitted && !hasShortage && items.length > 0 && items.every(i => (i._picked ?? i.ordered_qty) >= i.ordered_qty)) {
-      handleSubmit(true);
-    }
-  }, [loading, submitted, items, hasShortage]);
 
   if (loading) {
     return <div className="flex justify-center py-20"><Spinner size="lg" /></div>;
@@ -205,10 +233,13 @@ export default function PickEntry() {
             style={{ width: `${totalOrdered > 0 ? (totalPicked / totalOrdered) * 100 : 0}%` }}
           />
         </div>
+        {pickConflict && (
+        <p role="alert" className="text-xs text-error mt-2">Stock changed. Order reloaded; review and retry. {pickConflict}</p>
+        )}
         {hasShortage && (
           <div className="flex items-center gap-1.5 mt-2 text-xs text-warning">
             <AlertTriangle size={11} />
-            {items.filter(i => (i._picked ?? i.ordered_qty) < i.ordered_qty).length} item(s) have shortage
+          {items.filter(i => (i.picked_qty || 0) + (i._picked ?? maxPickableFor(i)) < i.ordered_qty).length} item(s) have shortage
           </div>
         )}
         {hasShortage && !submitted && (

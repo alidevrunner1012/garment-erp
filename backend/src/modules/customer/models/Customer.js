@@ -10,6 +10,7 @@ const customerUserSchema = new mongoose.Schema({
   gst: { type: String, trim: true, uppercase: true, default: '' },
   password: { type: String, required: true, select: false },
   status: { type: String, enum: ['PENDING', 'ACTIVE', 'REJECTED'], default: 'PENDING', index: true },
+  token_version: { type: Number, default: 0, min: 0 },
   warehouse_customer_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer', default: null },
   account_owner_salesman_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   can_view_prices: { type: Boolean, default: false },

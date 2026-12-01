@@ -2,31 +2,39 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { X } from 'lucide-react';
 import {
-  LayoutDashboard, Package, Layers, BarChart3, AlertTriangle, Users,
-  MapPin, ClipboardCheck, ShoppingCart, History, ListTodo, ClipboardList, FileText, LogOut, Warehouse, PackagePlus,
+  LayoutDashboard, Package, Layers, BarChart3, AlertTriangle, Users, Image,
+  MapPin, ClipboardCheck, ShoppingCart, History, ListTodo, ClipboardList, FileText, LogOut, Warehouse, PackagePlus, ScanSearch, ScrollText,
 } from 'lucide-react';
 
 const NAV = {
   admin: [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/admin/products', label: 'Products', icon: Package },
+    { to: '/admin/product-photos', label: 'Product Photos', icon: Image },
     { to: '/admin/variants', label: 'Variants / SKU', icon: Layers },
     { to: '/admin/stock', label: 'Stock View', icon: BarChart3 },
+    { to: '/admin/reconciliations', label: 'Reconciliation', icon: ScanSearch },
+    { to: '/admin/stock-ledger', label: 'Stock Ledger', icon: ScrollText },
     { to: '/admin/stock-in', label: 'Stock In / Add New Stock', icon: PackagePlus },
     { to: '/admin/gate-verification', label: 'Gate Verification', icon: ClipboardCheck },
     { to: '/admin/shortages', label: 'Shortages', icon: AlertTriangle },
     { to: '/admin/racks', label: 'Rack Master', icon: MapPin },
     { to: '/admin/users', label: 'Users', icon: Users },
+    { to: '/admin/customer-accounts', label: 'Customer Accounts', icon: Users },
   ],
   manager: [
     { to: '/manager', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/manager/orders', label: 'Orders', icon: ClipboardList },
     { to: '/manager/stock', label: 'Stock View', icon: BarChart3 },
+    { to: '/manager/reconciliations', label: 'Reconciliation', icon: ScanSearch },
+    { to: '/manager/stock-ledger', label: 'Stock Ledger', icon: ScrollText },
     { to: '/manager/shortages', label: 'Shortages', icon: AlertTriangle },
     { to: '/manager/reports', label: 'Reports', icon: FileText },
+    { to: '/manager/customer-accounts', label: 'Customer Accounts', icon: Users },
   ],
   salesman: [
     { to: '/salesman', label: 'Dashboard', icon: LayoutDashboard, end: true },
+    { to: '/salesman/catalogue', label: 'Catalogue', icon: ShoppingCart },
     { to: '/salesman/new-order', label: 'New Order', icon: ShoppingCart },
     { to: '/salesman/orders', label: 'My Orders', icon: History },
   ],

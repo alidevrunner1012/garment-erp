@@ -1,10 +1,13 @@
 import { useState, useCallback, useRef } from 'react';
 import { productsAPI, customersAPI, ordersAPI } from '../../services/api';
 import Modal from '../../components/common/Modal';
-import { Search, Plus, Minus, Trash2, ShoppingCart, User, CheckCircle, X, Package } from 'lucide-react';
+import { Search, Plus, Minus, ShoppingCart, User, CheckCircle, X } from 'lucide-react';
 import { debounce, availableStock, fmt } from '../../utils/helpers';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import CartPanel from '../../components/salesman/CartPanel';
+import ProductImage from '../../components/common/ProductImage';
+import { useSalesCart } from '../../context/SalesCartContext';
 
 // ── Customer Search ────────────────────────────────────────────────────────
 function CustomerSelect({ selected, onSelect }) {
@@ -146,13 +149,14 @@ function ProductSearch({ onAddToCart }) {
   const handleAddVariant = (product, variant, qty) => {
     if (qty < 1) return toast.error('Quantity must be at least 1');
     const avail = availableStock(variant);
-    if (qty > avail) return toast.error(`Only ${avail} available in stock`);
     onAddToCart({
       variant_id: variant._id,
       product_id: product._id,
       style_code: product.style_code,
       style_name: product.style_name,
       brand: product.brand,
+      image: product.image,
+      images: product.images,
       color: variant.color,
       size: variant.size,
       barcode: variant.barcode,
@@ -209,9 +213,7 @@ function ProductCard({ product, onAddVariant }) {
         className="w-full flex items-center justify-between px-4 py-3 hover:bg-border/30 transition-colors"
       >
         <div className="flex items-center gap-3 text-left">
-          <div className="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center flex-shrink-0">
-            <Package size={14} className="text-accent" />
-          </div>
+          <ProductImage product={product} className="w-10 h-10 shrink-0" />
           <div>
             <div className="flex items-center gap-2">
               <span className="mono text-accent text-xs font-bold">{product.style_code}</span>
@@ -237,18 +239,17 @@ function ProductCard({ product, onAddVariant }) {
                       key={v._id}
                       className={`flex items-center justify-between p-2.5 rounded-lg border transition-colors ${
                         avail === 0
-                          ? 'border-border/30 bg-base/40 opacity-50'
+                          ? 'border-border/30 bg-base/40'
                           : 'border-border bg-card hover:border-border-light'
                       }`}
                     >
                       <div>
                         <span className="mono font-bold text-text-primary text-sm">{v.size}</span>
                         <div className={`text-xs mt-0.5 ${avail === 0 ? 'text-error' : avail <= 5 ? 'text-warning' : 'text-success'}`}>
-                          {avail === 0 ? 'Out of stock' : `${avail} avail`}
+                          {avail === 0 ? '0 available · backorder' : `${avail} available`}
                         </div>
                       </div>
-                      {avail > 0 && (
-                        <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1">
                           <button
                             onClick={() => setQty(v._id, Math.max(1, qty - 1))}
                             className="w-6 h-6 rounded-md bg-elevated hover:bg-border flex items-center justify-center"
@@ -258,13 +259,12 @@ function ProductCard({ product, onAddVariant }) {
                           <input
                             type="number"
                             min="1"
-                            max={avail}
                             value={qty}
-                            onChange={(e) => setQty(v._id, Math.max(1, Math.min(avail, parseInt(e.target.value) || 1)))}
+                            onChange={(e) => setQty(v._id, Math.max(1, parseInt(e.target.value) || 1))}
                             className="w-10 text-center bg-elevated border border-border rounded-md text-xs font-mono py-1 focus:outline-none focus:border-accent/50"
                           />
                           <button
-                            onClick={() => setQty(v._id, Math.min(avail, qty + 1))}
+                            onClick={() => setQty(v._id, qty + 1)}
                             className="w-6 h-6 rounded-md bg-elevated hover:bg-border flex items-center justify-center"
                           >
                             <Plus size={10} />
@@ -276,8 +276,7 @@ function ProductCard({ product, onAddVariant }) {
                           >
                             <ShoppingCart size={11} className="text-black" />
                           </button>
-                        </div>
-                      )}
+                      </div>
                     </div>
                   );
                 })}
@@ -290,92 +289,25 @@ function ProductCard({ product, onAddVariant }) {
   );
 }
 
-// ── Cart Panel ─────────────────────────────────────────────────────────────
-function CartPanel({ items, onUpdateQty, onRemove }) {
-  const totalPcs = items.reduce((s, i) => s + i.qty, 0);
-
-  if (items.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center h-48 text-text-muted gap-2">
-        <ShoppingCart size={32} className="opacity-30" />
-        <p className="text-sm">Cart is empty</p>
-        <p className="text-xs">Search and add products</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-2">
-      {items.map((item, idx) => (
-        <div key={item.variant_id} className="flex items-center gap-2 p-2.5 rounded-xl bg-elevated border border-border">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="mono text-accent text-[10px] font-bold">{item.style_code}</span>
-              <span className="text-xs text-text-secondary truncate">{item.color} / <span className="font-bold text-text-primary">{item.size}</span></span>
-            </div>
-            <div className="text-[10px] text-text-muted truncate">{item.style_name}</div>
-          </div>
-          <div className="flex items-center gap-1 flex-shrink-0">
-            <button
-              onClick={() => onUpdateQty(item.variant_id, Math.max(1, item.qty - 1))}
-              className="w-5 h-5 rounded bg-border hover:bg-border-light flex items-center justify-center"
-            >
-              <Minus size={9} />
-            </button>
-            <span className="w-8 text-center mono text-xs font-bold text-text-primary">{item.qty}</span>
-            <button
-              onClick={() => onUpdateQty(item.variant_id, Math.min(item.available, item.qty + 1))}
-              className="w-5 h-5 rounded bg-border hover:bg-border-light flex items-center justify-center"
-            >
-              <Plus size={9} />
-            </button>
-            <button onClick={() => onRemove(item.variant_id)} className="ml-1 w-5 h-5 rounded hover:bg-error/10 flex items-center justify-center text-text-muted hover:text-error">
-              <Trash2 size={9} />
-            </button>
-          </div>
-        </div>
-      ))}
-      <div className="flex justify-between pt-2 border-t border-border text-sm">
-        <span className="text-text-secondary">{items.length} SKUs</span>
-        <span className="font-bold text-text-primary">{totalPcs} pieces</span>
-      </div>
-    </div>
-  );
-}
-
 // ── Main Page ──────────────────────────────────────────────────────────────
 export default function NewOrder() {
   const navigate = useNavigate();
   const [customer, setCustomer] = useState(null);
-  const [cart, setCart] = useState([]);
+  const { cart, setCart, addToCart, updateQty, remove, clear } = useSalesCart();
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(null);
 
-  const handleAddToCart = (item) => {
-    setCart(prev => {
-      const existing = prev.findIndex(i => i.variant_id === item.variant_id);
-      if (existing >= 0) {
-        const updated = [...prev];
-        const newQty = Math.min(item.available, updated[existing].qty + item.qty);
-        updated[existing] = { ...updated[existing], qty: newQty };
-        return updated;
-      }
-      return [...prev, item];
-    });
-  };
-
-  const handleUpdateQty = (varId, qty) => {
-    setCart(prev => prev.map(i => i.variant_id === varId ? { ...i, qty } : i));
-  };
-
-  const handleRemove = (varId) => {
-    setCart(prev => prev.filter(i => i.variant_id !== varId));
-  };
-
   const handleSubmit = async () => {
     if (!customer) return toast.error('Please select a customer');
     if (cart.length === 0) return toast.error('Cart is empty');
+    const overAvailable = cart.filter((item) => item.qty > item.available);
+    if (overAvailable.length) {
+      const summary = overAvailable
+        .map((item) => `${item.style_code} ${item.color}/${item.size}: only ${item.available} available, ${item.qty - item.available} will be short`)
+        .join('\n');
+      if (!window.confirm(`Some items exceed available stock:\n\n${summary}\n\nPlace the order anyway?`)) return;
+    }
     setSubmitting(true);
     try {
       const { data } = await ordersAPI.place({
@@ -384,9 +316,21 @@ export default function NewOrder() {
         notes,
       });
       setSuccess(data.order);
-      setCart([]);
+      clear();
       toast.success(`Order ${data.order.order_number} placed!`);
-    } catch (e) { toast.error(e.message); }
+    } catch (e) {
+      if (e.code === 'INSUFFICIENT_STOCK' && Array.isArray(e.lines)) {
+        const availability = new Map(e.lines.map((line) => [String(line.variant_id), line.available]));
+        setCart((current) => current
+          .map((item) => availability.has(item.variant_id)
+            ? { ...item, available: availability.get(item.variant_id), qty: Math.min(item.qty, availability.get(item.variant_id)) }
+            : item)
+          .filter((item) => item.qty > 0));
+        toast.error('Stock changed. Cart quantities were reduced to current availability; review the cart and submit again.');
+        return;
+      }
+      toast.error(e.message);
+    }
     finally { setSubmitting(false); }
   };
 
@@ -439,7 +383,7 @@ export default function NewOrder() {
             <h3 className="section-title mb-3 flex items-center gap-2">
               <Search size={14} className="text-accent" /> Search Products
             </h3>
-            <ProductSearch onAddToCart={handleAddToCart} />
+            <ProductSearch onAddToCart={addToCart} />
           </div>
         </div>
 
@@ -450,7 +394,7 @@ export default function NewOrder() {
               <ShoppingCart size={14} className="text-accent" /> Order Cart
             </h3>
 
-            <CartPanel items={cart} onUpdateQty={handleUpdateQty} onRemove={handleRemove} />
+            <CartPanel items={cart} onUpdateQty={updateQty} onRemove={remove} />
 
             {cart.length > 0 && (
               <div className="mt-4 space-y-3 border-t border-border pt-4">
@@ -464,6 +408,7 @@ export default function NewOrder() {
                     onChange={(e) => setNotes(e.target.value)}
                   />
                 </div>
+                <p className="text-xs text-text-muted">Orders can exceed available stock; the picker records any quantity short at fulfillment.</p>
                 <button
                   onClick={handleSubmit}
                   disabled={submitting || !customer}

@@ -1,0 +1,464 @@
+require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
+const mongoose = require('mongoose');
+const crypto = require('crypto');
+const sharp = require('sharp');
+const { parseLocalMongoUri } = require('../../../scripts/localConfig');
+
+const DEMO_PASSWORD = 'Gie@Demo2026';
+process.env.GIE_DEMO_SEED = '1';
+mongoose.plugin((schema) => {
+  if (!schema.path('is_demo')) {
+    schema.add({ is_demo: { type: Boolean, default: () => process.env.GIE_DEMO_SEED === '1' } });
+  }
+});
+
+const User = require('../models/User');
+const Product = require('../models/Product');
+const Variant = require('../models/Variant');
+const Customer = require('../models/Customer');
+const Rack = require('../models/Rack');
+const WhSetting = require('../modules/warehouse/models/Setting');
+const { FeatureFlag } = require('../modules/shared/featureFlags');
+const CpUser = require('../modules/customer/models/Customer');
+const CpPriceList = require('../modules/customer/models/PriceList');
+const { registerCustomer, approveCustomer } = require('../modules/customer/services/authService');
+const { confirmStockIn } = require('../services/stockInService');
+const { saveProductImages } = require('../services/productImageService');
+const { createOrder, assignOrder, submitPick, cancelOrder } = require('../services/orderService');
+const { createReconciliation, submitScans, submitForReview, applyAdjustments } = require('../services/reconciliationService');
+const localStorage = require('../services/imageStorage');
+const Order = require('../models/Order');
+const OrderItem = require('../models/OrderItem');
+const Reconciliation = require('../models/Reconciliation');
+const ReconciliationItem = require('../models/ReconciliationItem');
+
+const assertLocalReplicaSet = async () => {
+  if (process.env.NODE_ENV === 'production') throw new Error('Demo seeding is refused in production');
+  const uri = process.env.MONGODB_URI;
+  parseLocalMongoUri(uri);
+  const configured = new URL(uri);
+  if (configured.searchParams.get('replicaSet') !== 'rs0') {
+    throw new Error('Demo seeding requires the local rs0 replica set; use npm run dev or npm run setup');
+  }
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+  const hello = await mongoose.connection.db.admin().command({ hello: 1 });
+  if (hello.setName !== 'rs0' || !hello.isWritablePrimary) {
+    throw new Error('Demo seeding requires a writable local rs0 primary');
+  }
+};
+
+const resetDemoData = async () => {
+  const images = await mongoose.connection.db.collection('productimages')
+    .find({ is_demo: true }, { projection: { storage_key: 1 } }).toArray();
+  for (const image of images) await localStorage.remove(image.storage_key).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  const collections = await mongoose.connection.db.listCollections().toArray();
+  let removed = 0;
+  for (const { name } of collections) {
+    const result = await mongoose.connection.db.collection(name).deleteMany({ is_demo: true });
+    removed += result.deletedCount;
+  }
+  console.log(`Removed ${removed} demo-tagged documents; non-demo data was left untouched.`);
+};
+
+const ensureUser = async ({ username, password, name, role, portals, factory_roles = [] }) => {
+  let user = await User.findOne({ username });
+  if (!user) {
+    user = await User.create({ username, password, name, role, portals, factory_roles, active: true });
+  }
+  return user;
+};
+
+const ensureWarehouseUsers = async () => {
+  const admin = await ensureUser({
+    username: 'admin', password: 'admin123', name: 'System Admin', role: 'admin', portals: ['warehouse'],
+  });
+  const manager = await ensureUser({
+    username: 'manager1', password: 'manager123', name: 'Rajesh Kumar', role: 'manager', portals: ['warehouse', 'office'],
+  });
+  const salesman = await ensureUser({
+    username: 'salesman1', password: 'sales123', name: 'Amit Sharma', role: 'salesman', portals: ['warehouse'],
+  });
+  const picker = await ensureUser({
+    username: 'picker1', password: 'pick123', name: 'Raju Yadav', role: 'picker', portals: ['warehouse'],
+  });
+  const officePortals = Array.isArray(manager.portals) ? manager.portals : ['warehouse'];
+  if (!officePortals.includes('office')) {
+    manager.portals = [...new Set([...officePortals, 'office'])];
+    manager.token_version = (manager.token_version || 0) + 1;
+    await manager.save();
+  }
+
+  const factoryRoles = [
+    'factory_admin', 'management', 'merchandiser', 'purchase', 'store', 'lab_coordinator',
+    'quality', 'cutting', 'production', 'jobwork_manager', 'finishing', 'packing', 'dispatch', 'accounts',
+  ];
+  const factoryUsers = [];
+  for (const role of factoryRoles) {
+    factoryUsers.push(await ensureUser({
+      username: role === 'factory_admin' ? 'factory_admin' : `factory_${role}`,
+      password: DEMO_PASSWORD,
+      name: role.replace(/_/g, ' '),
+      role: 'factory',
+      portals: ['factory'],
+      factory_roles: [role],
+    }));
+  }
+  return { admin, manager, salesman, picker, factoryUsers };
+};
+
+const ensureWarehouseMasterData = async (admin) => {
+  const rackDefs = [
+    ['A-01', 'A', 'Zone A, Row 1, Shelf 1'],
+    ['A-02', 'A', 'Zone A, Row 1, Shelf 2'],
+    ['B-01', 'B', 'Zone B, Row 1, Shelf 1'],
+    ['B-02', 'B', 'Zone B, Row 2, Shelf 1'],
+    ['C-01', 'C', 'Zone C, Row 1, Shelf 1'],
+  ];
+  const racks = [];
+  for (const [rack_code, zone, location_desc] of rackDefs) {
+    let rack = await Rack.findOne({ rack_code });
+    if (!rack) rack = await Rack.create({ rack_code, zone, location_desc });
+    racks.push(rack);
+  }
+
+  const products = [];
+  for (let index = 1; index <= 40; index += 1) {
+    const style_code = `GIE-${String(index).padStart(3, '0')}`;
+    let product = await Product.findOne({ style_code });
+    if (!product) {
+      product = await Product.create({
+        style_code,
+        style_name: `GIE Demo Garment ${String(index).padStart(2, '0')}`,
+        category: ['Shirts', 'T-Shirts', 'Trousers', 'Jackets'][index % 4],
+        brand: ['ThreadWorks', 'GIE Essentials', 'North Loom'][index % 3],
+        mrp: 399 + (index * 37),
+        cost_price: 180 + (index * 19),
+        active: true,
+      });
+    }
+    products.push(product);
+  }
+
+  const colors = ['Black', 'Navy'];
+  const sizes = ['S', 'M', 'L', 'XL'];
+  const variants = [];
+  const newVariants = [];
+  let barcodeNumber = 1;
+  for (const [productIndex, product] of products.entries()) {
+    const count = productIndex < 20 ? 8 : 7;
+    for (let variantIndex = 0; variantIndex < count; variantIndex += 1) {
+      const colorIndex = Math.floor(variantIndex / 4);
+      const sizeIndex = variantIndex % 4;
+      if (count === 7 && colorIndex === 1 && sizeIndex === 3) continue;
+      const barcode = `GIEBC${String(barcodeNumber).padStart(7, '0')}`;
+      barcodeNumber += 1;
+      let variant = await Variant.findOne({ barcode });
+      if (!variant) {
+        variant = await Variant.create({
+          product_id: product._id,
+          color: colors[colorIndex],
+          size: sizes[sizeIndex],
+          barcode,
+          stock: 0,
+          reserved_stock: 0,
+          low_stock_threshold: 5,
+          rack_id: racks[productIndex % racks.length]._id,
+          active: true,
+        });
+        newVariants.push({ variantId: variant._id, quantity: barcode === 'GIEBC0000001' ? 50 : (barcodeNumber % 31 === 0 ? 2 : 18 + (barcodeNumber % 23)) });
+      }
+      variants.push(variant);
+    }
+  }
+
+  if (newVariants.length) {
+    const digest = crypto.createHash('sha256')
+      .update(newVariants.map((entry) => String(entry.variantId)).sort().join('-'))
+      .digest('hex').slice(0, 24);
+    await confirmStockIn({
+      items: newVariants.map((entry) => ({ variantId: entry.variantId, quantity: entry.quantity })),
+      adminId: admin._id,
+      batchId: `demo-opening-${digest}`,
+      reference: 'GIE local demo opening stock',
+    });
+  }
+
+  const refreshedVariants = await Variant.find({ _id: { $in: variants.map((variant) => variant._id) } });
+  const variantsById = new Map(refreshedVariants.map((variant) => [String(variant._id), variant]));
+  const currentVariants = variants.map((variant) => variantsById.get(String(variant._id)));
+
+  for (const [index, product] of products.entries()) {
+    const imageExists = await mongoose.connection.db.collection('productimages')
+      .countDocuments({ product_id: product._id });
+    if (imageExists) continue;
+    const color = { r: 25 + (index * 23) % 200, g: 35 + (index * 41) % 190, b: 45 + (index * 59) % 180 };
+    const imageBuffer = await sharp({
+      create: { width: 256, height: 256, channels: 3, background: color },
+    }).png().toBuffer();
+    await saveProductImages(product._id, [{
+      originalname: `${product.style_code}.png`,
+      mimetype: 'image/png',
+      buffer: imageBuffer,
+    }], admin._id);
+  }
+
+  let customer = await Customer.findOne({ phone: '9876543299' });
+  if (!customer) {
+    customer = await Customer.create({
+      name: 'GIE Demo Buyer',
+      phone: '9876543299',
+      address: 'Local demo address',
+      gst: '',
+    });
+  }
+
+  await Promise.all([
+    WhSetting.findOneAndUpdate({ key: 'saleable_source' }, { $set: { value: 'warehouse_available' } }, { upsert: true, new: true, setDefaultsOnInsert: true }),
+    WhSetting.findOneAndUpdate({ key: 'display_mode' }, { $set: { value: 'exact' } }, { upsert: true, new: true, setDefaultsOnInsert: true }),
+    WhSetting.findOneAndUpdate({ key: 'grn_overdue_days' }, { $set: { value: 7 } }, { upsert: true, new: true, setDefaultsOnInsert: true }),
+    WhSetting.findOneAndUpdate({ key: 'eway_bill_threshold_paise' }, { $set: { value: 5000000 } }, { upsert: true, new: true, setDefaultsOnInsert: true }),
+  ]);
+  return { products, variants: currentVariants, customer };
+};
+
+const ensureCustomerAccount = async ({ email, mobile, companyName, salesman, warehouseCustomer, canViewPrices, approve }) => {
+  let customer = await CpUser.findOne({ email });
+  if (customer && !customer.is_demo) throw new Error(`The local demo email ${email} is already owned by a non-demo account`);
+  if (!customer) {
+    const created = await registerCustomer({
+      company_name: companyName,
+      contact_person: 'Demo Buyer',
+      mobile,
+      email,
+      billing_address: 'Local demo address',
+      shipping_address: 'Local demo address',
+      password: DEMO_PASSWORD,
+    }, { notify: false });
+    customer = await CpUser.findById(created._id);
+  }
+  if (approve && customer.status === 'PENDING') {
+    customer = await approveCustomer({
+      customerId: customer._id,
+      canViewPrices,
+      warehouseCustomerId: warehouseCustomer._id,
+      accountOwnerSalesmanId: salesman._id,
+      isDemo: true,
+    });
+  } else if (customer.status === 'ACTIVE' && (
+    customer.can_view_prices !== canViewPrices ||
+    String(customer.warehouse_customer_id) !== String(warehouseCustomer._id) ||
+    String(customer.account_owner_salesman_id) !== String(salesman._id)
+  )) {
+    customer.can_view_prices = canViewPrices;
+    customer.warehouse_customer_id = warehouseCustomer._id;
+    customer.account_owner_salesman_id = salesman._id;
+    await customer.save();
+  }
+  return customer;
+};
+
+const ensureCustomerPortalUsers = async ({ admin, salesman, warehouseCustomer, variants, products }) => {
+  const activeWithPrices = await ensureCustomerAccount({
+    email: 'demo@gie.local',
+    mobile: '9876543298',
+    companyName: 'GIE Demo Retail',
+    salesman,
+    warehouseCustomer,
+    canViewPrices: true,
+    approve: true,
+  });
+  const activeWithoutPrices = await ensureCustomerAccount({
+    email: 'demo-unpriced@gie.local',
+    mobile: '9876543297',
+    companyName: 'GIE Demo No Price',
+    salesman,
+    warehouseCustomer,
+    canViewPrices: false,
+    approve: true,
+  });
+  const pending = await ensureCustomerAccount({
+    email: 'demo-pending@gie.local',
+    mobile: '9876543296',
+    companyName: 'GIE Demo Pending',
+    salesman,
+    warehouseCustomer,
+    canViewPrices: false,
+    approve: false,
+  });
+
+  if (activeWithPrices.status === 'ACTIVE') {
+    const existing = await CpPriceList.findOne({ customer_id: activeWithPrices._id, is_deleted: false });
+    if (!existing) {
+      const productById = new Map(products.map((product) => [String(product._id), product]));
+      await CpPriceList.create({
+        name: 'GIE Demo Retail Prices',
+        customer_id: activeWithPrices._id,
+        lines: variants.map((variant) => ({
+          variant_id: variant._id,
+          price_paise: Math.round((productById.get(String(variant.product_id))?.mrp || 0) * 80),
+        })),
+        created_by: admin._id,
+      });
+    }
+  }
+  return { activeWithPrices, activeWithoutPrices, pending };
+};
+
+const ensureFeatureFlags = async () => {
+  for (const portal of ['warehouse', 'factory', 'customer', 'office']) {
+    await FeatureFlag.findOneAndUpdate(
+      { portal },
+      { $set: { enabled: true, maintenance: false } },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
+  }
+};
+
+const ensureOrders = async ({ admin, salesman, picker, customer, variants }) => {
+  const stockVariant = await Variant.findOne({ barcode: 'GIEBC0000001' });
+  const orderVariant = variants.find((variant) => String(variant._id) !== String(stockVariant?._id));
+  if (!stockVariant || !orderVariant) return;
+  const createIfMissing = async (tag, variant, qty) => {
+    const existing = await Order.findOne({ is_demo: true, notes: `LOCAL_DEMO:${tag}` });
+    if (existing) return existing;
+    return createOrder({
+      customerId: customer._id,
+      salesmanId: salesman._id,
+      items: [{ variantId: variant._id, qty }],
+      notes: `LOCAL_DEMO:${tag}`,
+    });
+  };
+
+  const backorder = await createIfMissing('backorder-60', stockVariant, 60);
+  if (backorder.status === 'pending') {
+    await assignOrder({ orderId: backorder._id, pickerId: picker._id, actorId: admin._id });
+  }
+
+  const pickingOrder = await createIfMissing('picking', variants[2], 2);
+  if (pickingOrder.status === 'pending') {
+    await assignOrder({ orderId: pickingOrder._id, pickerId: picker._id, actorId: admin._id });
+  }
+
+  const partialOrder = await createIfMissing('partial-shortage', variants[4], 5);
+  if (partialOrder.status === 'pending' || partialOrder.status === 'picking') {
+    const item = await OrderItem.findOne({ order_id: partialOrder._id, status: 'pending' });
+    await submitPick({
+      orderId: partialOrder._id,
+      pickerId: picker._id,
+      actorRole: 'picker',
+      picks: [{ orderItemId: item._id, pickedQty: 3 }],
+      shortageReason: 'GIE local demo shortage',
+    });
+  }
+
+  const completed = await createIfMissing('completed', variants[6], 2);
+  if (completed.status === 'pending' || completed.status === 'picking') {
+    const item = await OrderItem.findOne({ order_id: completed._id, status: 'pending' });
+    await submitPick({
+      orderId: completed._id,
+      pickerId: picker._id,
+      actorRole: 'picker',
+      picks: [{ orderItemId: item._id, pickedQty: 2 }],
+    });
+  }
+
+  const cancelled = await createIfMissing('cancelled', variants[8], 1);
+  if (['pending', 'picking'].includes(cancelled.status)) await cancelOrder(cancelled._id, admin._id);
+
+  await createIfMissing('pending', variants[9], 1);
+};
+
+const ensureReconciliations = async ({ admin, variants }) => {
+  const active = await Reconciliation.findOne({ notes: 'LOCAL_DEMO:active-audit' });
+  if (!active && variants[10]) {
+    await createReconciliation({
+      type: 'custom',
+      scope: { variant_ids: [variants[10]._id] },
+      freeze_picking: true,
+      notes: 'LOCAL_DEMO:active-audit',
+      startedBy: admin._id,
+    });
+  }
+
+  const completed = await Reconciliation.findOne({ notes: 'LOCAL_DEMO:completed-audit' });
+  if (completed || !variants[12]) return;
+  const { audit } = await createReconciliation({
+    type: 'custom',
+    scope: { variant_ids: [variants[12]._id] },
+    notes: 'LOCAL_DEMO:completed-audit',
+    startedBy: admin._id,
+  });
+  const count = Math.max(0, variants[12].stock - 1);
+  await submitScans({
+    auditId: audit._id,
+    userId: admin._id,
+    scans: [{
+      barcode: variants[12].barcode,
+      scan_id: crypto.randomUUID(),
+      qty: count,
+    }],
+  });
+  await submitForReview(audit._id);
+  const item = await ReconciliationItem.findOne({ reconciliation_id: audit._id });
+  await applyAdjustments({
+    auditId: audit._id,
+    userId: admin._id,
+    lines: [{
+      item_id: item._id,
+      decision: 'adjust',
+      reason_code: 'Miscount/data entry error',
+      remarks: 'Local demo variance',
+    }],
+  });
+};
+
+const seedDemo = async () => {
+  await assertLocalReplicaSet();
+  if (process.argv.includes('--reset')) await resetDemoData();
+  const users = await ensureWarehouseUsers();
+  const inventory = await ensureWarehouseMasterData(users.admin);
+  const customerPortalUsers = await ensureCustomerPortalUsers({
+    admin: users.admin,
+    salesman: users.salesman,
+    warehouseCustomer: inventory.customer,
+    variants: inventory.variants,
+    products: inventory.products,
+  });
+  await ensureFeatureFlags();
+  await ensureOrders({ ...users, customer: inventory.customer, variants: inventory.variants });
+  await ensureReconciliations({ admin: users.admin, variants: inventory.variants });
+  console.log(JSON.stringify({
+    seeded: true,
+    users: {
+      warehouse: ['admin', 'manager1', 'salesman1', 'picker1'],
+      factory: users.factoryUsers.length,
+      office: 'manager1',
+      customers: {
+        active_with_prices: customerPortalUsers.activeWithPrices.email,
+        active_without_prices: customerPortalUsers.activeWithoutPrices.email,
+        pending: customerPortalUsers.pending.email,
+      },
+    },
+    products: inventory.products.length,
+    variants: inventory.variants.length,
+    demoCredentials: {
+      warehouse: 'admin/admin123; manager1/manager123; salesman1/sales123; picker1/pick123',
+      factory: `factory_admin/${DEMO_PASSWORD} and factory_<department>/${DEMO_PASSWORD}`,
+      office: 'manager1/manager123',
+      customer: `demo@gie.local/${DEMO_PASSWORD}; demo-unpriced@gie.local/${DEMO_PASSWORD}; demo-pending@gie.local/${DEMO_PASSWORD} (pending approval)`,
+    },
+  }, null, 2));
+};
+
+if (require.main === module) {
+  seedDemo()
+    .catch((error) => {
+      console.error(`Demo seed failed: ${error.message}`);
+      process.exitCode = 1;
+    })
+    .finally(() => mongoose.disconnect());
+}
+
+module.exports = { seedDemo };

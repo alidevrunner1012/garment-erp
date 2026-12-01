@@ -79,6 +79,12 @@ export default function ShortageDashboard() {
       render: (v) => <span className="badge bg-warning/10 text-warning border border-warning/20">{v} orders</span>,
     },
     {
+      key: 'low_stock', header: 'Stock Status',
+      render: (v) => v
+        ? <span className="badge bg-warning/10 text-warning border border-warning/20">Low stock</span>
+        : <span className="text-text-muted">—</span>,
+    },
+    {
       key: 'current_stock', header: 'Current Stock',
       render: (v, row) => {
         const avail = Math.max(0, (v || 0) - (row.reserved_stock || 0));
@@ -104,6 +110,15 @@ export default function ShortageDashboard() {
           <div className="text-text-secondary">{v?.color} / {v?.size}</div>
         </div>
       ),
+    },
+    {
+      key: 'variant_id', header: 'Stock Status',
+      render: (v) => {
+        const available = Math.max(0, (v?.stock || 0) - (v?.reserved_stock || 0));
+        return available <= (v?.low_stock_threshold ?? 10)
+          ? <span className="badge bg-warning/10 text-warning border border-warning/20">Low stock</span>
+          : <span className="text-text-muted">—</span>;
+      },
     },
     { key: 'ordered_qty', header: 'Ordered', render: (v) => <span className="mono">{v}</span> },
     { key: 'picked_qty', header: 'Picked', render: (v) => <span className="mono text-success">{v}</span> },

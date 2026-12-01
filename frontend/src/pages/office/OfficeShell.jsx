@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, LogOut } from 'lucide-react';
+import { LogOut } from 'lucide-react';
+import PortalSwitcher from '../../components/common/PortalSwitcher';
 
 export default function OfficeShell() {
   const [sources, setSources] = useState([]);
@@ -35,7 +36,7 @@ export default function OfficeShell() {
       <header className="mx-auto max-w-6xl flex items-center justify-between">
         <div><h1 className="page-title">Office overview</h1><p className="text-sm text-text-secondary">Read-only cross-portal reporting</p></div>
         <div className="flex gap-2">
-          <a href="#/" className="btn-secondary"><ArrowLeft size={15} /> Portals</a>
+          <PortalSwitcher />
           <button type="button" onClick={logout} className="btn-ghost text-error"><LogOut size={15} /> Logout</button>
         </div>
       </header>

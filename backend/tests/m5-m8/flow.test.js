@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { MongoMemoryReplSet } = require('mongodb-memory-server');
+const AuditLog = require('../../src/modules/shared/audit/auditLog');
 const User = require('../../src/models/User');
 const Buyer = require('../../src/modules/factory/models/Buyer');
 const BuyerPO = require('../../src/modules/factory/models/BuyerPO');
@@ -27,6 +28,7 @@ describe('M5-M8 production flow', () => {
       mongoose.connection.createCollection('fac_pos').catch(() => {}),
       mongoose.connection.createCollection('users').catch(() => {}),
     ]);
+    await AuditLog.init();
   });
   afterAll(async () => {
     await mongoose.disconnect();

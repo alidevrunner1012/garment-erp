@@ -9,6 +9,8 @@ import {
 import { fmt } from '../../utils/helpers';
 import Spinner from '../../components/common/Spinner';
 import { Link } from 'react-router-dom';
+import ReconciliationDashboardCards from '../../components/common/ReconciliationDashboardCards';
+import RecentShortages from '../../components/common/RecentShortages';
 
 export default function ManagerDashboard() {
   const [stats, setStats] = useState(null);
@@ -21,23 +23,38 @@ export default function ManagerDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([
-      reportsAPI.dashboard(),
-      pickAPI.performance(),
-      reportsAPI.salesmanPerf(),
-      variantsAPI.getAll({ low_stock: 'true' }),
-      shortagesAPI.getStats(),
-      ordersAPI.getAll({ limit: 8 }),
-    ]).then(([dashRes, pickRes, salesRes, lowRes, shortRes, ordRes]) => {
-      setStats(dashRes.data.stats);
-      setWeekly(dashRes.data.weeklyOrders || []);
-      setPickerPerf(pickRes.data.performance || []);
-      setSalesPerf(salesRes.data.performance || []);
-      setLowStock((lowRes.data.variants || []).slice(0, 8));
-      setShortageStats(shortRes.data.stats);
-      setOrders(ordRes.data.orders || []);
-    }).catch(console.error)
-      .finally(() => setLoading(false));
+    let active = true;
+    const load = async () => {
+      try {
+        const [dashRes, pickRes, salesRes, lowRes, shortRes, ordRes] = await Promise.all([
+          reportsAPI.dashboard(),
+          pickAPI.performance(),
+          reportsAPI.salesmanPerf(),
+          variantsAPI.getAll({ low_stock: 'true' }),
+          shortagesAPI.getStats(),
+          ordersAPI.getAll({ limit: 8 }),
+        ]);
+        if (active) {
+          setStats(dashRes.data.stats);
+          setWeekly(dashRes.data.weeklyOrders || []);
+          setPickerPerf(pickRes.data.performance || []);
+          setSalesPerf(salesRes.data.performance || []);
+          setLowStock((lowRes.data.variants || []).slice(0, 8));
+          setShortageStats(shortRes.data.stats);
+          setOrders(ordRes.data.orders || []);
+        }
+      } catch (error) {
+        if (active) console.error(error);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    const timer = setInterval(load, 30000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, []);
 
   if (loading) return <div className="flex justify-center py-24"><Spinner size="lg" /></div>;
@@ -68,6 +85,9 @@ export default function ManagerDashboard() {
         <StatCard label="Low Stock SKUs" value={stats?.lowStockCount} icon={AlertTriangle} sub="Below threshold" accent={stats?.lowStockCount > 0} />
         <StatCard label="Unresolved Shortages" value={shortageStats?.unresolved} icon={AlertTriangle} sub={`${fmt.number(shortageStats?.total_qty)} units short`} accent={shortageStats?.unresolved > 0} />
       </div>
+
+      <ReconciliationDashboardCards role="manager" />
+      <RecentShortages role="manager" />
 
       <div className="card">
         <h2 className="section-title mb-4">Order Lifecycle</h2>
@@ -194,6 +214,7 @@ export default function ManagerDashboard() {
                           <span className="text-text-secondary ml-1.5">{v.color} / {v.size}</span>
                         </div>
                         {v.rack && <div className="text-[10px] text-info mono mt-0.5">📍 {v.rack.rack_code}</div>}
+                        {v.short_picked_qty > 0 && <span className="badge bg-warning/10 text-warning border border-warning/20 mt-1">Short-picked: {v.short_picked_qty}</span>}
                       </div>
                       <div className="text-right">
                         <div className={`mono font-bold text-sm ${avail === 0 ? 'text-error' : 'text-warning'}`}>{avail}</div>
