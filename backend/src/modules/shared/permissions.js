@@ -6,7 +6,7 @@ const permissions = Object.freeze({
   'factory.lab.approve': ['quality', 'factory_admin', 'management'],
   'factory.fabric.approve': ['quality', 'factory_admin', 'management'],
   'factory.quality.manage': ['quality', 'factory_admin', 'management'],
-  'factory.merchandising.manage': ['merchandiser', 'factory_admin', 'management'],
+  'factory.merchandising.manage': ['merchandiser', 'factory_admin'],
   'factory.cutting.manage': ['cutting', 'factory_admin', 'management'],
   'factory.production.manage': ['production', 'factory_admin', 'management'],
   'factory.jobwork.manage': ['jobwork_manager', 'factory_admin', 'management'],
@@ -15,6 +15,8 @@ const permissions = Object.freeze({
   'factory.dispatch.manage': ['dispatch', 'factory_admin', 'management'],
   'factory.approve.management': ['management', 'factory_admin'],
   'factory.accounts.manage': ['accounts', 'factory_admin', 'management'],
+  'factory.merchandising.view': ['merchandiser', 'factory_admin', 'management'],
+  'factory.po.cancel': ['merchandiser', 'factory_admin', 'management'],
 });
 
 const requirePermission = (permission) => (req, res, next) => {

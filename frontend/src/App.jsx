@@ -9,6 +9,8 @@ const Login = lazy(() => import('./pages/Login'));
 const Landing = lazy(() => import('./pages/Landing'));
 const FactoryLogin = lazy(() => import('./pages/factory/FactoryLogin'));
 const FactoryShell = lazy(() => import('./pages/factory/FactoryShell'));
+const FactoryDashboard = lazy(() => import('./pages/factory/FactoryDashboard'));
+const FactoryF1Workspace = lazy(() => import('./pages/factory/FactoryF1Workspace'));
 const CustomerLogin = lazy(() => import('./pages/customer/CustomerLogin'));
 const CustomerResetPassword = lazy(() => import('./pages/customer/CustomerResetPassword'));
 const CustomerPortal = lazy(() => import('./pages/customer/CustomerPortal'));
@@ -67,7 +69,12 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Landing />} />
       <Route path="/factory/login" element={<FactoryLogin />} />
-      <Route path="/factory/*" element={<FactoryShell />} />
+      <Route path="/factory" element={<FactoryShell />}>
+        <Route index element={<FactoryDashboard />} />
+        <Route path="masters" element={<FactoryF1Workspace />} />
+        <Route path="buyer-po" element={<FactoryF1Workspace />} />
+        <Route path="planning" element={<FactoryF1Workspace />} />
+      </Route>
       <Route path="/customer/login" element={<CustomerLogin />} />
       <Route path="/customer/reset" element={<CustomerResetPassword />} />
       <Route path="/customer/*" element={<CustomerPortal />} />

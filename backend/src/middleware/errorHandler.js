@@ -6,6 +6,9 @@ const errorHandler = (err, req, res, next) => {
     message,
     ...(typeof err.code === 'string' ? { code: err.code } : {}),
     ...(Array.isArray(err.lines) ? { lines: err.lines } : {}),
+    ...(err.details !== undefined ? { details: err.details } : {}),
+    ...(Number.isFinite(err.eligible) ? { eligible: err.eligible } : {}),
+    ...(Number.isFinite(err.requested) ? { requested: err.requested } : {}),
   };
   if (process.env.NODE_ENV === 'development') console.error(err.stack);
   if (err.name === 'CastError') { response.message = `Resource not found: ${err.value}`; return res.status(404).json(response); }

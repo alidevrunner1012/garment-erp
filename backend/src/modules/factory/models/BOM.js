@@ -12,6 +12,8 @@ const bomSchema = new mongoose.Schema({
     accessory_item_id: { type: mongoose.Schema.Types.ObjectId, required: true },
     quantity_per_piece_base: { type: Number, required: true, min: 0 },
   }],
+  idempotency_key: { type: String, unique: true, sparse: true, maxlength: 128 },
+  request_hash: { type: String, select: false, default: null },
   is_deleted: { type: Boolean, default: false },
   created_by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { collection: 'fac_boms', timestamps: true, optimisticConcurrency: true });

@@ -154,6 +154,7 @@ const MODULES = {
 };
 
 const E2E_EVIDENCE = {
+  'F1 Masters, buyer PO and planning': 'Factory F1 opens a seeded Buyer PO and refuses a duplicate buyer PO number',
   'Factory RBAC and dashboards': 'factory and office demo sessions load their read-only overview pages',
   'W7 Warehouse shipments': 'warehouse manager cannot submit a shipment above the picked quantity',
   'Registration and account approval': 'warehouse manager can review pending customer portal registrations',

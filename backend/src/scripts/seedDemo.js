@@ -31,6 +31,15 @@ const Order = require('../models/Order');
 const OrderItem = require('../models/OrderItem');
 const Reconciliation = require('../models/Reconciliation');
 const ReconciliationItem = require('../models/ReconciliationItem');
+const Buyer = require('../modules/factory/models/Buyer');
+const Article = require('../modules/factory/models/Article');
+const FactoryMaster = require('../modules/factory/models/FactoryMaster');
+const BuyerPO = require('../modules/factory/models/BuyerPO');
+const BOM = require('../modules/factory/models/BOM');
+const { createBuyer, createArticle, createFactoryMaster } = require('../modules/factory/services/masterService');
+const { createBuyerPO } = require('../modules/factory/services/poService');
+const { createBOM } = require('../modules/factory/services/bomService');
+const { savePOPlan } = require('../modules/factory/services/planningService');
 
 const assertLocalReplicaSet = async () => {
   if (process.env.NODE_ENV === 'production') throw new Error('Demo seeding is refused in production');
@@ -106,6 +115,85 @@ const ensureWarehouseUsers = async () => {
     }));
   }
   return { admin, manager, salesman, picker, factoryUsers };
+};
+
+const ensureFactoryDemoData = async ({ factoryUsers }) => {
+  const merchandiser = factoryUsers.find((user) => user.factory_roles.includes('merchandiser'));
+  if (!merchandiser) throw new Error('Factory demo seed requires the merchandiser account');
+  let buyer = await Buyer.findOne({ code: 'DEMO-BUYER-F1' });
+  if (!buyer) buyer = await createBuyer({ payload: { code: 'DEMO-BUYER-F1', name: 'GIE Demo Buyer' }, actorId: merchandiser._id });
+
+  let article = await Article.findOne({ article_no: 'DEMO-ART-F1' });
+  if (!article) {
+    article = await createArticle({
+      payload: {
+        article_no: 'DEMO-ART-F1',
+        description: 'GIE Demo Core Shirt',
+        category: 'Shirt',
+        unit: 'pieces',
+        hsn: '',
+      },
+      actorId: merchandiser._id,
+    });
+  }
+
+  const ensureMaster = async (kind, code, name, config = {}) => {
+    let master = await FactoryMaster.findOne({ kind, code });
+    if (!master) master = await createFactoryMaster({ kind, payload: { code, name, config }, actorId: merchandiser._id });
+    return master;
+  };
+  const colour = await ensureMaster('colour', 'DEMO-NAVY-F1', 'Demo Navy');
+  const sizeSet = await ensureMaster('size_set', 'DEMO-SIZES-F1', 'Demo Core Sizes', { sizes: ['M', 'L'] });
+  const fabricQuality = await ensureMaster('fabric_quality', 'DEMO-COTTON-F1', 'Demo Cotton');
+  const accessory = await ensureMaster('accessory', 'DEMO-BUTTON-F1', 'Demo Button');
+  await ensureMaster('supplier', 'DEMO-SUPPLIER-F1', 'GIE Demo Supplier');
+  await ensureMaster('unit', 'DEMO-UNIT-F1', 'Pieces', { base_unit: 'piece' });
+  await ensureMaster('stitching_line', 'DEMO-LINE-F1', 'Demo Line');
+  await ensureMaster('worker', 'DEMO-WORKER-F1', 'Demo Worker');
+  await ensureMaster('defect', 'DEMO-DEFECT-F1', 'Demo Defect');
+  await ensureMaster('packing_template', 'DEMO-PACK-F1', 'Demo Carton', { units_per_carton: 20 });
+  await ensureMaster('holiday', 'DEMO-HOLIDAY-F1', 'Demo Holiday');
+
+  let po = await BuyerPO.findOne({ buyer_id: buyer._id, buyer_po_no: 'DEMO-BPO-F1' });
+  if (!po) {
+    po = await createBuyerPO({
+      buyerId: buyer._id,
+      buyerPoNo: 'DEMO-BPO-F1',
+      poDate: new Date().toISOString().slice(0, 10),
+      deliveryDate: new Date(Date.now() + (45 * 86400000)).toISOString().slice(0, 10),
+      paymentTerms: '30 days',
+      lines: [{
+        article_id: article._id,
+        rate_per_piece_paise: 250000,
+        matrix: [
+          { colour: colour.name, size: sizeSet.config.sizes[0], quantity: 10 },
+          { colour: colour.name, size: sizeSet.config.sizes[1], quantity: 10 },
+        ],
+      }],
+      actorId: merchandiser._id,
+      idempotencyKey: 'b6f1c6e8-e56d-4caa-a2bb-c56e685d2412',
+    });
+  }
+
+  let bom = await BOM.findOne({ article_id: article._id, version: 1 });
+  if (!bom) {
+    bom = await createBOM({
+      payload: {
+        article_id: article._id,
+        version: 1,
+        fabric_consumption: [{
+          fabric_quality_id: fabricQuality._id,
+          wastage_percent: 5,
+          consumption_by_size: sizeSet.config.sizes.map((size) => ({ size, quantity_base: 100 })),
+        }],
+        accessories: [{ accessory_item_id: accessory._id, quantity_per_piece_base: 1 }],
+      },
+      actorId: merchandiser._id,
+      idempotencyKey: '8e3f9f38-c8d4-45f2-9ec0-3fcf66dd0d6a',
+    });
+  }
+  if (!po.planned_milestones) po = await savePOPlan({ poId: po._id, actorId: merchandiser._id });
+  return { buyer, article, po, bom };
 };
 
 const ensureWarehouseMasterData = async (admin) => {
@@ -418,6 +506,7 @@ const seedDemo = async () => {
   await assertLocalReplicaSet();
   if (process.argv.includes('--reset')) await resetDemoData();
   const users = await ensureWarehouseUsers();
+  const factoryData = await ensureFactoryDemoData(users);
   const inventory = await ensureWarehouseMasterData(users.admin);
   const customerPortalUsers = await ensureCustomerPortalUsers({
     admin: users.admin,
@@ -443,6 +532,12 @@ const seedDemo = async () => {
     },
     products: inventory.products.length,
     variants: inventory.variants.length,
+    factoryDemo: {
+      buyer: factoryData.buyer.code,
+      article: factoryData.article.article_no,
+      po: factoryData.po.po_number,
+      bomVersion: factoryData.bom.version,
+    },
     demoCredentials: {
       warehouse: 'admin/admin123; manager1/manager123; salesman1/sales123; picker1/pick123',
       factory: `factory_admin/${DEMO_PASSWORD} and factory_<department>/${DEMO_PASSWORD}`,

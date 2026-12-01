@@ -57,6 +57,22 @@ Source of truth for implementation progress.
 ## M3 - Factory masters, buyer PO, BOM and planning
 - Status: complete; M3 gate passed.
 
+## F1 - Factory masters, buyer PO, BOM and planning
+
+- Status: implemented; F1 quick, legacy, and Playwright gates passed (53 backend tests,
+  9 characterization tests, and the F1 browser flow).
+- Factory routes now expose searchable/paginated master records and CSV dry-run/import; the
+  routed workspace covers master maintenance, buyer PO revisions and transitions, matrix
+  tracking/history, BOM versions, requirement shortfalls, and T&A plans. Seeded demo records
+  are created through Factory services. PO quantity changes use conditional stage-balance
+  updates and append-only ledgers; quantity/money forms use idempotency keys and version
+  conflicts prompt a reload.
+- NOT BUILT: supplier PO generation from BOM shortfalls; the repository has no supplier-PO
+  workflow endpoint to reuse, so this needs an additive API and service implementation.
+- NOT BUILT: actual fabric-inward and lab milestone linking to buyer PO T&A plans; current
+  inward/lab records do not carry the required PO relationship, so actual dates cannot be
+  reported without adding that relationship and its workflow.
+
 ## M4 - Fabric, lab and accessories
 
 - Status: complete; M4 gate passed.
