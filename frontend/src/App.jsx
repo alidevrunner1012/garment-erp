@@ -116,6 +116,7 @@ export default function App() {
         <Route path="new-order" element={<NewOrder />} />
         <Route path="catalogue" element={<SalesmanCatalogue />} />
         <Route path="orders" element={<OrderHistory />} />
+        <Route path="customer-accounts" element={<CustomerAccounts />} />
       </Route>
 
       {/* Picker */}

@@ -11,17 +11,17 @@ Source of truth for implementation progress.
   counts, and reseeded successfully. The local email outbox and control-panel UI have browser
   coverage; the production build now excludes the local-only panel implementation.
 - L1 truth audit: in progress. `npm run check` writes `.local/check-report.json` and
-  `docs/LOCAL_STATUS.md`; the latest completed backend run passed 44 tests and stock, stage,
+  `docs/LOCAL_STATUS.md`; the latest quick gate passed 45 backend tests and stock, stage,
   and finished-goods integrity checks. The audit remains incomplete because workflow-level E2E
   and parameterized detail-route coverage are still missing.
 - L2 portal enablement: in progress. Local seed enables all flags; public portal status now
   distinguishes available, setup-required, maintenance, and not-enabled based on database and
   required account/data probes. The dev-only local control panel and outbox have been added.
-- L3 feature completion: in progress. Customer registration, staff approval UI, password reset,
-  and local status emails were added; Office write endpoints were removed to enforce GET-only
-  access. The Factory/Customer gap audit is live in `npm run gaps`: both portals currently pass
-  setup/login probes, but workflow activation remains 0/13 modules; Factory menu actions and
-  customer confirmation/tracking are incomplete. See [GAP_FACTORY_CUSTOMER.md](./GAP_FACTORY_CUSTOMER.md).
+- L3 feature completion: in progress. Customer registration, password reset, and account review are
+  implemented; admins assign account owners, assigned salesmen can approve, and managers are read-only.
+  Order confirmation/tracking and the full Factory workflows remain incomplete. Local status emails
+  are written to the development outbox; Office write endpoints were removed to enforce GET-only
+  access. See [GAP_FACTORY_CUSTOMER.md](./GAP_FACTORY_CUSTOMER.md).
 - L4 demo data: partial. The idempotent local seed currently creates 40 styles, 300 SKUs,
   generated photos, racks, warehouse/factory users, priced and unpriced customer accounts, a
   pending customer, five order states and two audits. Complete factory lifecycle, GRN/dispatch,

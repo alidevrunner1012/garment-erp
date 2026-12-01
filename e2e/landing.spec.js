@@ -70,17 +70,18 @@ test('customer demo sessions show only permitted prices and load saleable produc
   await expect(page.getByText('Login unavailable')).toBeVisible();
 });
 
-test('warehouse manager can review pending customer portal registrations', async ({ page }) => {
+test('warehouse manager can review pending customer portal registrations read-only', async ({ page }) => {
   await page.goto('/garment-erp/#/login');
   await page.getByPlaceholder('Enter your username').fill('manager1');
   await page.getByPlaceholder('Enter your password').fill('manager123');
   await page.getByRole('button', { name: 'Sign In' }).click();
   await expect(page.getByRole('heading', { name: /Manager Dashboard/ })).toBeVisible();
   await page.getByRole('link', { name: 'Customer Accounts' }).click();
-
   await expect(page.getByRole('heading', { name: 'Customer account approvals' })).toBeVisible();
+  await expect(page.getByText('Read-only view of pending customer registrations.')).toBeVisible();
   await expect(page.getByText('demo-pending@gie.local')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Approve' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Assign' })).toHaveCount(0);
 });
 
 test('factory and office demo sessions load their read-only overview pages', async ({ page }) => {

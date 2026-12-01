@@ -40,8 +40,8 @@ These accounts are created only in the isolated local demo database:
 | Portal / role | Login | Password | Notes |
 |---|---|---|---|
 | Warehouse admin | `admin` | `admin123` | Admin warehouse routes |
-| Warehouse manager | `manager1` | `manager123` | Manager reports and customer account review |
-| Warehouse salesman | `salesman1` | `sales123` | Sales order routes |
+| Warehouse manager | `manager1` | `manager123` | Manager reports and read-only customer account review |
+| Warehouse salesman | `salesman1` | `sales123` | Sales order routes and assigned customer approvals |
 | Warehouse picker | `picker1` | `pick123` | Picking routes |
 | Factory admin | `factory_admin` | `Gie@Demo2026` | Factory dashboard |
 | Factory departments | `factory_<department>` | `Gie@Demo2026` | Department-scoped accounts |
@@ -56,9 +56,10 @@ Use demo credentials only in local development.
 
 1. **Landing:** confirm the four portal cards reflect the current API status and fit at mobile,
    tablet, and desktop widths.
-2. **Warehouse manager:** sign in, open **Customer Accounts**, and verify the pending demo
-   registration and price-visibility option are listed. Approving it changes demo state; run
-   the demo reset below to restore the pending account.
+2. **Customer account ownership:** sign in as Admin, open **Customer Accounts**, and assign the
+   pending demo registration to a salesman. Managers can review the queue but cannot assign or
+   approve. The assigned salesman sees only their accounts and can approve; approving changes demo
+   state, so run the demo reset below to restore the pending account.
 3. **Customer pricing:** sign in as `demo@gie.local` and confirm catalogue prices are visible.
    Repeat with `demo-unpriced@gie.local` and confirm no prices are rendered. The pending user
    should not be able to sign in.

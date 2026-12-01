@@ -2,12 +2,14 @@ const router = require('express').Router();
 const { body, param } = require('express-validator');
 const { validate, stripUnknown } = require('../../shared/validate');
 const CpUser = require('../models/Customer');
+const User = require('../../../models/User');
 const {
   registerCustomer,
   loginCustomer,
   requestPasswordReset,
   resetPassword,
   approveCustomer,
+  assignCustomerOwner,
   requireCustomer,
   requireCsrf,
 } = require('../services/authService');
@@ -113,20 +115,60 @@ router.post('/reset',
 
 router.get('/staff/pending',
   protect,
-  authorize('admin', 'manager'),
+  authorize('admin', 'manager', 'salesman'),
   async (req, res, next) => {
     try {
-      const customers = await CpUser.find({ status: 'PENDING' })
-        .select('company_name contact_person mobile email gst createdAt')
+      const filter = { status: 'PENDING' };
+      if (req.user.role === 'salesman') filter.account_owner_salesman_id = req.user._id;
+      const customers = await CpUser.find(filter)
+        .select('company_name contact_person mobile email gst account_owner_salesman_id createdAt')
+        .populate('account_owner_salesman_id', 'name username')
         .sort({ createdAt: 1 }).limit(100).lean();
       res.json({ success: true, customers });
     } catch (error) { next(error); }
   },
 );
 
+router.get('/staff/salesmen',
+  protect,
+  authorize('admin'),
+  async (req, res, next) => {
+    try {
+      const salesmen = await User.find({ role: 'salesman', active: true })
+        .select('name username')
+        .sort({ name: 1 })
+        .lean();
+      res.json({ success: true, salesmen });
+    } catch (error) { next(error); }
+  },
+);
+
+router.patch('/staff/:id/owner',
+  protect,
+  authorize('admin'),
+  param('id').isMongoId(),
+  stripUnknown(['account_owner_salesman_id']),
+  body('account_owner_salesman_id').isMongoId(),
+  validate,
+  async (req, res, next) => {
+    try {
+      const customer = await assignCustomerOwner({
+        customerId: req.params.id,
+        accountOwnerSalesmanId: req.body.account_owner_salesman_id,
+        actor: req.user,
+      });
+      res.json({ success: true, customer: {
+        _id: customer._id,
+        company_name: customer.company_name,
+        account_owner_salesman_id: customer.account_owner_salesman_id,
+      } });
+    } catch (error) { next(error); }
+  },
+);
+
 router.post('/staff/:id/approve',
   protect,
-  authorize('admin', 'manager'),
+  authorize('admin', 'salesman'),
   param('id').isMongoId(),
   stripUnknown(['can_view_prices', 'warehouse_customer_id', 'account_owner_salesman_id']),
   body('can_view_prices').optional().isBoolean(),
@@ -140,6 +182,7 @@ router.post('/staff/:id/approve',
         canViewPrices: req.body.can_view_prices === true,
         warehouseCustomerId: req.body.warehouse_customer_id || null,
         accountOwnerSalesmanId: req.body.account_owner_salesman_id || null,
+        actor: req.user,
       });
       res.json({ success: true, customer: {
         _id: customer._id,

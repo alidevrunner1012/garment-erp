@@ -1,12 +1,12 @@
 # Local Completion Status
 
-Generated: 2026-12-01T07:52:23.150Z
+Generated: 2026-12-01T08:32:24.007Z
 
 ## Preflight
 
 - Local database: **mongod**, replica-set transaction abort: **verified**.
 - API: **OK**; readiness: **OK**.
-- API routes discovered from Express routers: **164** (warehouse 89, factory 50, customer 16, office 5).
+- API routes discovered from Express routers: **166** (warehouse 89, factory 50, customer 18, office 5).
 - Demo-tagged records: **1059**; source marker findings: **0**.
 
 ## Portal availability and login evidence
@@ -15,7 +15,7 @@ Generated: 2026-12-01T07:52:23.150Z
 |---|---|---|---:|
 | warehouse | enabled | OK (200) | 89 |
 | factory | enabled | OK (200) | 50 |
-| customer | enabled | OK (200) | 16 |
+| customer | enabled | OK (200) | 18 |
 | office | enabled | OK (200) | 5 |
 
 ## Module evidence matrix
@@ -36,10 +36,10 @@ Generated: 2026-12-01T07:52:23.150Z
 | factory | F6 Packing and dispatch | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/factory/FactoryShell.jsx; backend/tests/m5-m8/flow.test.js; 50 routes |
 | factory | F7 Accounts and costing | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/factory/FactoryShell.jsx; backend/tests/m10/accounting.test.js; 50 routes |
 | factory | F8 Factory RBAC and dashboards | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/factory/FactoryShell.jsx; backend/tests/m1/factory-auth.test.js; 50 routes |
-| customer | Registration and account approval | PARTIAL | PARTIAL | PARTIAL | PARTIAL | frontend/src/pages/customer/CustomerLogin.jsx; backend/tests/m12/customer.test.js; 16 routes |
-| customer | Catalogue and saleable stock | PARTIAL | PARTIAL | PARTIAL | PARTIAL | frontend/src/pages/customer/CustomerPortal.jsx; backend/tests/m12/customer.test.js; 16 routes |
-| customer | Order request and confirmation | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/customer/CustomerPortal.jsx; backend/tests/m12/customer.test.js; 16 routes |
-| customer | Tracking and customer privacy | PARTIAL | PARTIAL | PARTIAL | PARTIAL | frontend/src/pages/customer/CustomerPortal.jsx; backend/tests/m12/customer.test.js; 16 routes |
+| customer | Registration and account approval | PARTIAL | PARTIAL | PARTIAL | PARTIAL | frontend/src/pages/customer/CustomerLogin.jsx; backend/tests/m12/customer.test.js; 18 routes |
+| customer | Catalogue and saleable stock | PARTIAL | PARTIAL | PARTIAL | PARTIAL | frontend/src/pages/customer/CustomerPortal.jsx; backend/tests/m12/customer.test.js; 18 routes |
+| customer | Order request and confirmation | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/customer/CustomerPortal.jsx; backend/tests/m12/customer.test.js; 18 routes |
+| customer | Tracking and customer privacy | PARTIAL | PARTIAL | PARTIAL | PARTIAL | frontend/src/pages/customer/CustomerPortal.jsx; backend/tests/m12/customer.test.js; 18 routes |
 | office | Manager-only access | PARTIAL | PARTIAL | PARTIAL | PARTIAL | frontend/src/pages/office/OfficeLogin.jsx; backend/tests/m13/office.test.js; 5 routes |
 | office | KPIs and department monitoring | PARTIAL | PARTIAL | PARTIAL | PARTIAL | frontend/src/pages/office/OfficeShell.jsx; backend/tests/m13/office.test.js; 5 routes |
 | office | Factory-to-Warehouse reconciliation | PARTIAL | PARTIAL | PARTIAL | MISSING | frontend/src/pages/office/OfficeShell.jsx; backend/tests/m13/office.test.js; 5 routes |
@@ -56,7 +56,7 @@ Generated: 2026-12-01T07:52:23.150Z
 
 ## Gaps requiring follow-up
 
-- Authenticated GET probes: 53/53 passed; parameterized detail routes require record-specific probes.
+- Authenticated GET probes: 54/54 passed; parameterized detail routes require record-specific probes.
 - Browser coverage exercises landing/status and local controls, customer catalogue privacy, manager review of pending customer registrations, and Factory/Office overview loading; full role workflows and parameterized detail routes remain unverified.
 - The local demo seeder is idempotent; an explicit reset removed only demo-tagged records, preserved all non-demo collection counts, and reseeded successfully. The outbox/control panel have browser coverage.
 - Production readiness is outside this local-only audit scope.

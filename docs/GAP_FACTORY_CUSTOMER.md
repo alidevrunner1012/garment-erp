@@ -1,6 +1,6 @@
 # Factory and Customer portal gap inventory
 
-Generated: 2026-12-01T08:25:02.035Z
+Generated: 2026-12-01T08:32:47.581Z
 
 ## Step 0 diagnosis
 
@@ -17,7 +17,7 @@ minimum portal prerequisites and successful logins, not completion of the full F
 
 ## Express endpoint to screen map
 
-Inventory comes from mounted Express routers at runtime. Factory, Customer, and Warehouse shipment add-on endpoints: **69**; endpoint paths with no matching frontend screen: **54**.
+Inventory comes from mounted Express routers at runtime. Factory, Customer, and Warehouse shipment add-on endpoints: **71**; endpoint paths with no matching frontend screen: **54**.
 
 | Scope | Method | Endpoint | Frontend screen calling it |
 | --- | --- | --- | --- |
@@ -30,7 +30,9 @@ Inventory comes from mounted Express routers at runtime. Factory, Customer, and 
 | Customer | POST | /api/v1/customer/auth/register | frontend/src/pages/customer/CustomerLogin.jsx |
 | Customer | POST | /api/v1/customer/auth/reset | frontend/src/pages/customer/CustomerResetPassword.jsx |
 | Customer | POST | /api/v1/customer/auth/staff/:id/approve | frontend/src/pages/admin/CustomerAccounts.jsx |
+| Customer | PATCH | /api/v1/customer/auth/staff/:id/owner | frontend/src/pages/admin/CustomerAccounts.jsx |
 | Customer | GET | /api/v1/customer/auth/staff/pending | frontend/src/pages/admin/CustomerAccounts.jsx |
+| Customer | GET | /api/v1/customer/auth/staff/salesmen | frontend/src/pages/admin/CustomerAccounts.jsx |
 | Customer | GET | /api/v1/customer/catalogue | frontend/src/pages/customer/CustomerPortal.jsx |
 | Customer | GET | /api/v1/customer/requests | frontend/src/pages/customer/CustomerPortal.jsx |
 | Customer | POST | /api/v1/customer/requests | frontend/src/pages/customer/CustomerPortal.jsx |
@@ -121,6 +123,7 @@ Factory menu items currently render as buttons without a route or action, so the
 | Customer navigation | Submit request | Submit customer request | REAL SCREEN/ACTION |
 | Warehouse add-on sidebar | Customer Accounts (admin) | frontend/src/pages/admin/CustomerAccounts.jsx | REAL SCREEN |
 | Warehouse add-on sidebar | Customer Accounts (manager) | frontend/src/pages/admin/CustomerAccounts.jsx | REAL SCREEN |
+| Warehouse add-on sidebar | Customer Accounts (salesman) | frontend/src/pages/admin/CustomerAccounts.jsx | REAL SCREEN |
 
 ## Current screen data / empty states
 
@@ -150,7 +153,7 @@ A module is ACTIVE only at 8/8. `GAP` means the criterion is not fully evidenced
 | F6 | Packing, finished goods and dispatch | GAP | GAP | GAP | GAP | GAP | GAP | GAP | GAP | 0/8 | PARTIAL |
 | F7 | Accounts, costing and reports | GAP | GAP | GAP | GAP | GAP | GAP | GAP | GAP | 0/8 | PARTIAL |
 | F8 | Departments and dashboard | GAP | GAP | GAP | GAP | GAP | GAP | GAP | GAP | 0/8 | PARTIAL |
-| C1 | Customer account registration and approval | PASS | GAP | GAP | GAP | GAP | GAP | GAP | GAP | 1/8 | PARTIAL |
+| C1 | Customer account registration and approval | PASS | PASS | GAP | GAP | PASS | PASS | GAP | PASS | 5/8 | PARTIAL |
 | C2 | Warehouse shipments | GAP | GAP | GAP | GAP | GAP | GAP | GAP | GAP | 0/8 | PARTIAL |
 | C3 | Customer order and shipment tracking | PASS | GAP | GAP | GAP | GAP | GAP | GAP | GAP | 1/8 | PARTIAL |
 | C4 | Customer experience and catalogue | PASS | GAP | GAP | GAP | GAP | PASS | PASS | PASS | 4/8 | PARTIAL |

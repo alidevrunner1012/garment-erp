@@ -1,4 +1,7 @@
 const mongoose = require('mongoose');
+const express = require('express');
+const jwt = require('jsonwebtoken');
+const request = require('supertest');
 const { MongoMemoryReplSet } = require('mongodb-memory-server');
 const CpUser = require('../../src/modules/customer/models/Customer');
 const CpOrderRequest = require('../../src/modules/customer/models/OrderRequest');
@@ -6,6 +9,7 @@ const WhSetting = require('../../src/modules/warehouse/models/Setting');
 const Variant = require('../../src/models/Variant');
 const Product = require('../../src/models/Product');
 const User = require('../../src/models/User');
+const customerAuthRoutes = require('../../src/modules/customer/routes/authRoutes');
 const { getSaleableCatalogue } = require('../../src/modules/customer/services/catalogueService');
 const { submitRequest, cancelRequest, confirmRequest } = require('../../src/modules/customer/services/requestService');
 const {
@@ -17,6 +21,16 @@ const {
   requireCustomer,
 } = require('../../src/modules/customer/services/authService');
 const crypto = require('crypto');
+
+const authApp = express();
+authApp.use(express.json());
+authApp.use('/api/v1/customer/auth', customerAuthRoutes);
+
+const warehouseToken = (user) => jwt.sign({
+  id: user._id,
+  aud: 'warehouse',
+  token_version: user.token_version || 0,
+}, process.env.JWT_SECRET);
 
 describe('M12 Customer portal', () => {
   let mongo;
@@ -130,6 +144,93 @@ describe('M12 Customer portal', () => {
     const messages = await mongoose.connection.db.collection('dev_outbox').find({}).toArray();
     expect(messages.map((message) => message.category)).toEqual(['customer-status', 'customer-status']);
     expect(messages[1].text).toContain('now active');
+  });
+
+  test('customer account approval is read-only for managers and restricted to the assigned salesman', async () => {
+    const [admin, manager, owner, otherSalesman] = await Promise.all([
+      User.create({ username: 'approval-admin', password: 'password', role: 'admin', name: 'Admin', portals: ['warehouse'] }),
+      User.create({ username: 'approval-manager', password: 'password', role: 'manager', name: 'Manager', portals: ['warehouse'] }),
+      User.create({ username: 'approval-owner', password: 'password', role: 'salesman', name: 'Owner', portals: ['warehouse'] }),
+      User.create({ username: 'approval-other', password: 'password', role: 'salesman', name: 'Other', portals: ['warehouse'] }),
+    ]);
+    const owned = await CpUser.create({
+      company_name: 'Owned Buyer',
+      contact_person: 'Buyer',
+      mobile: '9876543217',
+      email: 'owned@example.com',
+      billing_address: 'Billing address',
+      shipping_address: 'Shipping address',
+      password: 'BuyerPass@123',
+      account_owner_salesman_id: owner._id,
+    });
+    const unassigned = await CpUser.create({
+      company_name: 'Unassigned Buyer',
+      contact_person: 'Buyer',
+      mobile: '9876543218',
+      email: 'unassigned@example.com',
+      billing_address: 'Billing address',
+      shipping_address: 'Shipping address',
+      password: 'BuyerPass@123',
+    });
+    const headersFor = (user) => ({ Authorization: `Bearer ${warehouseToken(user)}` });
+
+    const adminQueue = await request(authApp).get('/api/v1/customer/auth/staff/pending').set(headersFor(admin));
+    const managerQueue = await request(authApp).get('/api/v1/customer/auth/staff/pending').set(headersFor(manager));
+    const ownerQueue = await request(authApp).get('/api/v1/customer/auth/staff/pending').set(headersFor(owner));
+    expect(adminQueue.status).toBe(200);
+    expect(managerQueue.status).toBe(200);
+    expect(adminQueue.body.customers).toHaveLength(2);
+    expect(managerQueue.body.customers).toHaveLength(2);
+    expect(ownerQueue.body.customers.map((customer) => customer._id)).toEqual([String(owned._id)]);
+
+    const managerApproval = await request(authApp)
+      .post(`/api/v1/customer/auth/staff/${owned._id}/approve`)
+      .set(headersFor(manager))
+      .send({});
+    const otherSalesmanApproval = await request(authApp)
+      .post(`/api/v1/customer/auth/staff/${owned._id}/approve`)
+      .set(headersFor(otherSalesman))
+      .send({});
+    expect(managerApproval.status).toBe(403);
+    expect(otherSalesmanApproval.status).toBe(404);
+
+    const managerAssignment = await request(authApp)
+      .patch(`/api/v1/customer/auth/staff/${unassigned._id}/owner`)
+      .set(headersFor(manager))
+      .send({ account_owner_salesman_id: otherSalesman._id });
+    expect(managerAssignment.status).toBe(403);
+
+    const assignment = await request(authApp)
+      .patch(`/api/v1/customer/auth/staff/${unassigned._id}/owner`)
+      .set(headersFor(admin))
+      .send({ account_owner_salesman_id: otherSalesman._id });
+    expect(assignment.status).toBe(200);
+
+    const ownerApproval = await request(authApp)
+      .post(`/api/v1/customer/auth/staff/${owned._id}/approve`)
+      .set(headersFor(owner))
+      .send({ can_view_prices: true });
+    expect(ownerApproval.status).toBe(200);
+    expect(ownerApproval.body.customer.status).toBe('ACTIVE');
+
+    const assignedQueue = await request(authApp)
+      .get('/api/v1/customer/auth/staff/pending')
+      .set(headersFor(otherSalesman));
+    expect(assignedQueue.body.customers.map((customer) => customer._id)).toEqual([String(unassigned._id)]);
+
+    const ownerList = await request(authApp)
+      .get('/api/v1/customer/auth/staff/salesmen')
+      .set(headersFor(admin));
+    const managerOwnerList = await request(authApp)
+      .get('/api/v1/customer/auth/staff/salesmen')
+      .set(headersFor(manager));
+    expect(ownerList.status).toBe(200);
+    expect(ownerList.body.salesmen).toHaveLength(2);
+    expect(managerOwnerList.status).toBe(403);
+
+    const auditRows = await mongoose.connection.db.collection('audit_logs')
+      .find({ action: { $in: ['CUSTOMER_ACCOUNT_OWNER_ASSIGNED', 'CUSTOMER_ACCOUNT_APPROVED'] } }).toArray();
+    expect(auditRows).toHaveLength(2);
   });
 
   test('password reset is one-time, expires, and invalidates earlier credentials', async () => {

@@ -37,6 +37,7 @@ const NAV = {
     { to: '/salesman/catalogue', label: 'Catalogue', icon: ShoppingCart },
     { to: '/salesman/new-order', label: 'New Order', icon: ShoppingCart },
     { to: '/salesman/orders', label: 'My Orders', icon: History },
+    { to: '/salesman/customer-accounts', label: 'Customer Accounts', icon: Users },
   ],
   picker: [
     { to: '/picker', label: 'Order Queue', icon: ListTodo, end: true },

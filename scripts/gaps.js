@@ -173,7 +173,7 @@ const moduleCriteria = [
   ['F6', 'Packing, finished goods and dispatch', [0, 0, 0, 0, 0, 0, 0, 0]],
   ['F7', 'Accounts, costing and reports', [0, 0, 0, 0, 0, 0, 0, 0]],
   ['F8', 'Departments and dashboard', [0, 0, 0, 0, 0, 0, 0, 0]],
-  ['C1', 'Customer account registration and approval', [1, 0, 0, 0, 0, 0, 0, 0]],
+  ['C1', 'Customer account registration and approval', [1, 1, 0, 0, 1, 1, 0, 1]],
   ['C2', 'Warehouse shipments', [0, 0, 0, 0, 0, 0, 0, 0]],
   ['C3', 'Customer order and shipment tracking', [1, 0, 0, 0, 0, 0, 0, 0]],
   ['C4', 'Customer experience and catalogue', [1, 0, 0, 0, 0, 1, 1, 1]],

@@ -1,6 +1,8 @@
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const User = require('../../../models/User');
+const { recordAudit } = require('../../shared/audit/auditService');
 const CpUser = require('../models/Customer');
 const { sendEmail } = require('../../shared/emailService');
 
@@ -93,14 +95,66 @@ const resetPassword = async ({ token, password }) => {
   await customer.save();
 };
 
-const approveCustomer = async ({ customerId, canViewPrices = false, warehouseCustomerId = null, accountOwnerSalesmanId = null, isDemo = false }) => {
-  const customer = await CpUser.findOne({ _id: customerId, status: 'PENDING' });
-  if (!customer) throw Object.assign(new Error('Pending customer not found'), { statusCode: 404, code: 'NOT_FOUND' });
-  customer.status = 'ACTIVE';
-  customer.can_view_prices = canViewPrices;
-  customer.warehouse_customer_id = warehouseCustomerId;
-  customer.account_owner_salesman_id = accountOwnerSalesmanId;
-  await customer.save();
+const approveCustomer = async ({
+  customerId,
+  canViewPrices = false,
+  warehouseCustomerId = null,
+  accountOwnerSalesmanId = null,
+  actor = null,
+  isDemo = false,
+}) => {
+  const session = await CpUser.startSession();
+  let customer;
+  try {
+    await session.withTransaction(async () => {
+      customer = await CpUser.findOne({ _id: customerId, status: 'PENDING' }).session(session);
+      if (!customer) throw Object.assign(new Error('Pending customer not found'), { statusCode: 404, code: 'NOT_FOUND' });
+      if (actor && !['admin', 'salesman'].includes(actor.role)) {
+        throw Object.assign(new Error('Role is not authorized to approve customer accounts'), { statusCode: 403, code: 'FORBIDDEN' });
+      }
+      if (actor?.role === 'salesman' && String(customer.account_owner_salesman_id) !== String(actor._id)) {
+        throw Object.assign(new Error('Pending customer not found'), { statusCode: 404, code: 'NOT_FOUND' });
+      }
+
+      const ownerId = accountOwnerSalesmanId || customer.account_owner_salesman_id;
+      if (ownerId) {
+        const owner = await User.findOne({ _id: ownerId, role: 'salesman', active: true }).session(session);
+        if (!owner) {
+          throw Object.assign(new Error('Account owner must be an active salesman'), {
+            statusCode: 422,
+            code: 'INVALID_ACCOUNT_OWNER',
+          });
+        }
+      }
+
+      const before = {
+        status: customer.status,
+        can_view_prices: customer.can_view_prices,
+        account_owner_salesman_id: customer.account_owner_salesman_id,
+      };
+      customer.status = 'ACTIVE';
+      customer.can_view_prices = canViewPrices;
+      customer.warehouse_customer_id = warehouseCustomerId;
+      customer.account_owner_salesman_id = ownerId || null;
+      await customer.save({ session });
+      await recordAudit({
+        actor: actor?._id || null,
+        module: 'customer',
+        action: 'CUSTOMER_ACCOUNT_APPROVED',
+        entity: 'CpUser',
+        entityId: customer._id,
+        before,
+        after: {
+          status: customer.status,
+          can_view_prices: customer.can_view_prices,
+          account_owner_salesman_id: customer.account_owner_salesman_id,
+        },
+        session,
+      });
+    });
+  } finally {
+    await session.endSession();
+  }
   await sendEmail({
     to: customer.email,
     subject: 'G.I.E-INV account status updated',
@@ -109,6 +163,47 @@ const approveCustomer = async ({ customerId, canViewPrices = false, warehouseCus
     metadata: { customer_id: String(customer._id), status: customer.status },
     isDemo,
   });
+  return customer;
+};
+
+const assignCustomerOwner = async ({ customerId, accountOwnerSalesmanId, actor }) => {
+  if (actor?.role !== 'admin') {
+    throw Object.assign(new Error('Only admins can assign customer account owners'), { statusCode: 403, code: 'FORBIDDEN' });
+  }
+  const session = await CpUser.startSession();
+  let customer;
+  try {
+    await session.withTransaction(async () => {
+      const owner = await User.findOne({
+        _id: accountOwnerSalesmanId,
+        role: 'salesman',
+        active: true,
+      }).session(session);
+      if (!owner) {
+        throw Object.assign(new Error('Account owner must be an active salesman'), {
+          statusCode: 422,
+          code: 'INVALID_ACCOUNT_OWNER',
+        });
+      }
+      customer = await CpUser.findOne({ _id: customerId, status: 'PENDING' }).session(session);
+      if (!customer) throw Object.assign(new Error('Pending customer not found'), { statusCode: 404, code: 'NOT_FOUND' });
+      const previousOwnerId = customer.account_owner_salesman_id;
+      customer.account_owner_salesman_id = owner._id;
+      await customer.save({ session });
+      await recordAudit({
+        actor: actor._id,
+        module: 'customer',
+        action: 'CUSTOMER_ACCOUNT_OWNER_ASSIGNED',
+        entity: 'CpUser',
+        entityId: customer._id,
+        before: { account_owner_salesman_id: previousOwnerId },
+        after: { account_owner_salesman_id: owner._id },
+        session,
+      });
+    });
+  } finally {
+    await session.endSession();
+  }
   return customer;
 };
 
@@ -150,6 +245,7 @@ module.exports = {
   requestPasswordReset,
   resetPassword,
   approveCustomer,
+  assignCustomerOwner,
   requireCustomer,
   requireCsrf,
   signCustomerToken,
